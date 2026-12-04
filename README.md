@@ -20,21 +20,32 @@ ratios and one binary indicator.
      the 96th.
    - Paired AUC differences from the lasso lie within ±0.008. That is no evidence of
      a difference; it does not show equivalence.
-2. **The posterior does not reliably distinguish the outcome's neighbourhood from
-   irrelevant predictors under the fitted specification.**
-   - Every edge between bankruptcy and a predictor has a posterior inclusion
-     probability (PIP) between 0.44 and 0.58.
-   - Pure noise columns get the same values.
-3. **Controls point to the outcome's rarity.**
-   - With a simulated outcome at **30%** prevalence and a known neighbourhood, the 3
-     true edges get PIP 1.00 and the other 51 average 0.03.
-   - With the same design at **3%**, the true edges cannot be told apart from the
-     rest. A plain logistic regression on the same data does detect two of the three
-     true neighbours, so the information is in the data, but the graphical model
-     does not use it.
-   - With a 3% binary outcome in the model, the graph among the *continuous* ratios
-     also becomes complete: an independent noise column gets PIP 0.98. Without the
-     binary outcome it gets 0.006, and the density is about 0.4 instead of 1.00.
+2. **The outcome's neighbourhood is not recovered, and the main fit's posterior is not
+   stable.**
+   - In the main fit, every edge between bankruptcy and a predictor has a posterior
+     inclusion probability (PIP) between 0.44 and 0.58. Pure noise columns get the
+     same values.
+   - The two chains are uncorrelated on these 54 edges (r = 0.004). The differences
+     between edges are within Monte Carlo noise.
+   - The PIPs stay near 0.5 when the prior edge probability is changed from 0.2 to
+     0.05 or 0.5, and when the chain is three times longer.
+   - The complete graph among the continuous ratios is not stable. Two runs give a
+     density of 0.41–0.43 instead of 1.00:
+     - the same sampler started from the full graph;
+     - an independent spike-and-slab sampler (`ssgraph`).
+
+     These two runs disagree on the outcome's neighbourhood (15 edges versus 1).
+3. **The pattern needs both a rare binary node and these real data.**
+   - In controls on the real predictors, a simulated outcome is recovered at 30%
+     prevalence but not at 3%. That holds even though a plain logistic regression
+     finds two of its three true neighbours.
+   - In synthetic data drawn from the model itself, a 3% outcome (about 145 events)
+     was recovered in all 30 replications per condition. Each time, the true edges
+     got PIP 1.00, the false ones about 0.01, and the continuous density matched the
+     truth.
+   - So, in this setting, rarity alone does not produce the pattern when the model is
+     correct. Some feature of the real data, combined with a rare binary node, does.
+     Which feature it is remains open.
 
 Points 1 and 2 are consistent. The ratios are so redundant that almost any subset
 predicts well, so good prediction is no evidence that the structure was recovered.
@@ -73,9 +84,10 @@ This leaves 54 predictors. The data are split once, stratified 70/30: training h
 ## Methods
 
 - **Graph.** `BDgraph::bdgraph(method = "gcgm")` fitted on the outcome and the 54
-  predictors (55 nodes). The outcome and the flag are declared non-continuous. Default
-  prior (`g.prior = 0.2`, `df.prior = 3`), BDMCMC sampler, two chains of 20,000
-  iterations with 10,000 burn-in.
+  predictors (55 nodes). The outcome and the flag are declared non-continuous.
+  - Default prior: `g.prior = 0.2`, `df.prior = 3`.
+  - BDMCMC sampler, started from the empty graph.
+  - Two chains of 20,000 iterations with 10,000 burn-in.
 - **Prediction models.** Logistic regressions on normal scores, which use the
   training empirical CDF.
 
@@ -127,6 +139,9 @@ Paired bootstrap differences from the lasso, in AUC:
 - M4 also averages thousands of models, which by itself tends to help.
 - So the graph-based choice of predictors gives no clear gain over a random choice of
   the same size.
+- M3 and M4 take their predictors from the main fit, whose neighbourhood of the
+  outcome is not stable (see below). Their AUCs say nothing about whether that
+  neighbourhood is right.
 
 ![Calibration](results/figures/fig4_calibration.png)
 
@@ -140,20 +155,26 @@ predictors under the fitted specification.
 - All 54 bankruptcy–predictor edges sit near 0.5, and the two chains disagree on which
   of them pass 0.5.
 - Over all 1,485 edges the two chains agree closely (r = 0.988). That agreement comes
-  from the 1,428 edges that are essentially certain.
+  from the 1,428 edges that are essentially certain in both chains. Both chains start
+  from the empty graph. The sensitivity runs below show that this near-certainty
+  depends on the starting graph and the sampler.
 
-This is not the posterior failing to learn anything. With `g.prior = 0.2` the prior
-odds of an edge are 0.25, so a PIP of about 0.5 corresponds to a Bayes factor of about
-4 *for every edge*, the noise edges included. An uninformative posterior would simply
-return the prior, about 0.2. The model is moving away from the prior, but it moves
-every Y edge in the same way.
+With `g.prior = 0.2` a PIP of 0.5 would correspond to a Bayes factor of about 4.
+The prior runs (D5b, below) do not support that reading. With fixed Bayes factors,
+`g.prior = 0.05` and `0.5` would give mean PIPs of 0.18 and 0.80. The runs gave 0.50
+and 0.52. The values near 0.5 do not respond to the prior as a converged posterior
+would.
 
 ![PIP matrix](results/figures/fig6_pip_heatmap.png)
 
-The graph is near-complete. Only the two binary nodes, the outcome and
+In the main fit the graph is near-complete. Only the two binary nodes, the outcome and
 `Liability-Assets Flag`, have edges that stay near 0.5.
 
-### Post-hoc controls (see [`DEVIATIONS.md`](DEVIATIONS.md))
+### Post-hoc analyses (see [`DEVIATIONS.md`](DEVIATIONS.md))
+
+All analyses in this section were added after the planned results had been seen.
+
+#### Controls on the real predictors (D1–D3)
 
 ![Controls](results/figures/fig7_controls.png)
 
@@ -163,7 +184,9 @@ The graph is near-complete. Only the two binary nodes, the outcome and
 | C1: real Y plus noise columns | Y (3.2%), flag, binary noise | noise edges to Y 0.45 and 0.47, like the real predictors | 1.000 | 0.98 |
 | C2: simulated Y with 3 known neighbours | Y (3.1%), flag | true 0.46, others 0.50 | 1.000 | — |
 | C3: as C2 | Y (30%), flag | **true 1.00, others 0.03** | 0.409 | — |
-| Probes: no binary nodes (`gcgm`; `ggm` with `bdmcmc` and `bd-dmh`) | none | — | 0.39–0.42 | 0.004–0.006 |
+| Probes: no binary nodes (`gcgm`; `ggm` with `bdmcmc` and `bd-dmh`) | none | — | 0.39–0.40 | 0.005–0.008 |
+
+All rows use BDMCMC started from the empty graph.
 
 **Input checks.** C1's inputs were checked: the non-continuous flags, the number of
 ones per binary node, the column alignment of the PIP matrix, and the noise column's
@@ -176,15 +199,7 @@ it. A plain logistic regression of the simulated 3% outcome on all 54 predictors
 collinearity. The largest |z| among the other 51 predictors is 2.8 (D3c). Yet the
 graphical model gives the true edges PIPs of 0.42–0.53, no higher than the rest.
 
-So in these runs, a rare binary outcome goes with:
-
-- PIPs on the outcome's edges that do not reflect information that is present in the
-  data;
-- a continuous part of the graph that becomes complete.
-
 The flag, with only 7 ones, is present in C3 and does not cause the collapse there.
-I have **not** established the mechanism. Candidates include the sampling of the
-latent variable for a binary node with few ones, mixing, or a misuse on my side.
 
 **Does adding Y change the estimand?** One objection is that adding Y changes what
 the continuous subgraph means: the X–X block of the joint graph describes X *given* Y,
@@ -204,6 +219,98 @@ therefore cannot explain:
 It could in principle matter for the main fit, whose neighbourhood of Y is unknown.
 That is why the controls exist.
 
+#### Synthetic study (D4)
+
+Does the pattern also appear when the data come exactly from the model?
+`R/09_simulation.R` draws data from a latent Gaussian with a known sparse graph:
+- the outcome Y, 20 structured continuous nodes and one isolated node;
+- Y has 3 neighbours;
+- the true continuous density is 0.19.
+
+Y is thresholded at 3%, 10% or 30%, or kept continuous. Arm A uses n = 4,773, as in
+the real data. Arm B holds the number of events near 150. There are 30 replications
+per condition.
+
+The decision rule was fixed before the run. "Collapse reproduced" means that, in at
+least half the replications of a 3% condition, either:
+- the continuous density is above 0.9, or
+- the isolated node's mean PIP is above 0.5.
+
+![Synthetic study](results/figures/fig8_simulation.png)
+
+**Result: not reproduced in synthetic data.** None of the 210 replications collapsed.
+In every condition:
+- the median true Y-edge PIP was 1.00;
+- the median false Y-edge PIP was 0.006–0.038;
+- the AUPRC for Y's edges was 1.00;
+- the continuous density was 0.195 (the truth; at most 0.205);
+- the isolated node's mean PIP was at most 0.05.
+
+A rare binary node, with the same n and number of events as the real data, is
+therefore not enough to produce the pattern when the model is correct. The study does
+not identify which feature of the real data matters. Candidates include:
+- non-Gaussian margins and ties;
+- the near-collinear ratios;
+- scale artefacts left after cleaning.
+
+The dashed vertical line at 0.9 in the density panel is the collapse threshold.
+
+#### Chain diagnostics (D5a)
+
+![Y-edge diagnostics](results/figures/fig9_y_edge_diagnostics.png)
+
+`R/10_diagnostics.R` reads the saved post-burn-in samples of the two main chains.
+
+- On the 54 Y edges the chains are uncorrelated (r = 0.004). The mean absolute
+  difference is 0.053 (maximum 0.22), and 24 of 54 edges fall on different sides of
+  0.5.
+- The effective sample size of a Y-edge indicator is a median 96 (minimum 65) out of
+  2,000 saved samples. That gives a Monte Carlo standard error of about 0.05.
+- Y's degree moves between 14 and 39 in both chains.
+
+The differences between Y edges in the main fit are therefore within Monte Carlo noise.
+Any ranking of predictors by their main-fit PIP should not be read as informative.
+
+#### Sensitivity runs (D5b)
+
+`R/11_sensitivity.R` runs one chain per setting, otherwise identical to the main fit.
+
+| Run | Y-edge PIP min / mean / max | Continuous density |
+|---|---|---|
+| Main fit (2 chains, empty start) | 0.44 / 0.50 / 0.58 | 1.000 |
+| `g.prior = 0.05` | 0.40 / 0.50 / 0.62 | 1.000 |
+| `g.prior = 0.5` | 0.43 / 0.52 / 0.62 | 1.000 |
+| 60,000 iterations, 30,000 burn-in | 0.46 / 0.51 / 0.59 | 1.000 |
+| `g.start = "full"` | 0.00 / 0.29 / 1.00 (15 edges > 0.5) | 0.433 |
+| `ssgraph::ssgraph(method = "gcgm")`, spike-and-slab | 0.004 / 0.02 / 0.53 (1 edge > 0.5) | 0.409 |
+
+Source: [`results/tables/sensitivity.csv`](results/tables/sensitivity.csv).
+
+- From an empty start, BDMCMC gives Y-edge PIPs near 0.5 whatever the prior, and a
+  three-times-longer chain changes nothing.
+- Two runs give a continuous density close to the runs without binary nodes (0.39–0.40):
+  BDMCMC from the full graph (0.433) and the spike-and-slab sampler (0.409).
+- They disagree on Y's neighbourhood: 15 edges versus 1. Only one predictor (`x19`)
+  is above 0.5 in both.
+
+Each sensitivity run is a single chain. These runs show that the main fit's answer
+depends on the starting graph and the sampler. They do not show which answer, if any,
+is the correct posterior.
+
+#### What the post-hoc analyses suggest together
+
+- On the real data, with a rare binary outcome, the main-fit sampler settles in a
+  region where:
+  - the continuous graph is complete;
+  - the outcome's edges hover near 0.5, with no response to the prior.
+- The same sampler on data that follow the model does not do this. A different start
+  or a different sampler on the real data does not do it either.
+
+This is most consistent with a mixing problem specific to this combination of data and
+a rare binary node. It is not a property of the model under rare outcomes in general.
+The mechanism is **not** established. Misuse on my side is still possible, although
+the input checks rule out the obvious forms.
+
 ### Structural uncertainty
 
 ![Structural uncertainty](results/figures/fig5_structural_uncertainty.png)
@@ -211,14 +318,22 @@ That is why the controls exist.
 Across the posterior graphs, the 5–95% range of predicted risk has a median of 0.006
 for non-bankrupt test firms and 0.23 for bankrupt ones. Given the findings above, this
 spread is **not interpretable as genuine structural uncertainty**. It reflects a
-posterior over the outcome's neighbourhood that does not separate relevant from
-irrelevant predictors.
+posterior sample over the outcome's neighbourhood that:
+- does not separate relevant from irrelevant predictors;
+- is not stable across starting graph and sampler.
 
 ## Open questions
 
-- **Mechanism.** Why does a rare binary node make the whole continuous subgraph
-  complete in this setting? Does it happen with other samplers (`bd-dmh`, `rjmcmc`)
-  or with longer chains?
+- **Which feature of the real data matters?** Possible synthetic experiments:
+  - add heavy-tailed or tied margins;
+  - add near-collinear blocks;
+  - add the scale artefacts.
+
+  Then see which one, combined with a 3% binary node, reproduces the pattern.
+- **Mixing.**
+  - Do several chains from the full graph, or several `ssgraph` chains, agree with
+    each other?
+  - Do other BDgraph samplers for `gcgm` behave differently?
 - **Remedies to try:**
   - learn the graph on the predictors only and model the outcome conditionally;
   - case–control subsampling with weights;
@@ -233,23 +348,31 @@ irrelevant predictors.
 - The public data have no time order, so this is not a temporal validation.
 - The 3.2% base rate is that of the UCI sample, not a population rate.
 - The edges are conditional dependencies, not causal effects.
+- Each sensitivity run is a single chain, and the synthetic study uses one fixed true
+  graph with 22 nodes, smaller than the real 55-node problem.
 
 ## Reproduce
 
-Tested with R 4.6.2, BDgraph 2.74, glmnet 5.2 and logistf 1.26.1; see
-[`results/session_info.txt`](results/session_info.txt).
+Tested with R 4.6.2, BDgraph 2.74, ssgraph 1.16, glmnet 5.2, logistf 1.26.1 and
+coda 0.19-4.1; see [`results/session_info.txt`](results/session_info.txt). Times are
+for one desktop machine.
 
 ```sh
 Rscript R/00_get_data.R             # download + checksum
 Rscript R/01_prepare.R              # cleaning, split
-Rscript R/02_fit_bdgraph.R 1        # chain 1 (~7 min)
+Rscript R/02_fit_bdgraph.R 1        # chain 1 (~3–7 min)
 Rscript R/02_fit_bdgraph.R 2        # chain 2
 Rscript R/03_evaluate.R             # models, metrics, bootstrap (~15 min)
 Rscript R/04_figures.R
+# post hoc (DEVIATIONS.md)
 Rscript R/05_controls.R C1          # also C2, C3 (~7 min each)
 Rscript R/06_controls_summary.R
 Rscript R/07_probes.R
 Rscript R/08_random_subsets.R
+Rscript R/09_simulation.R run       # 210 fits in parallel (~40 min on 14 workers)
+Rscript R/10_diagnostics.R
+Rscript R/11_sensitivity.R start_full   # also prior_005, prior_05, long, ssgraph (3-18 min each)
+Rscript R/12_sensitivity_summary.R
 ```
 
 ## Licence
