@@ -504,3 +504,27 @@ The ssgraph run also meets the rule. Its PIPs are small, but their ranking follo
 None of the empty-start BDMCMC runs exceeds ρ = 0.18, and their top-8 counts are
 near chance. As fixed above, this supports a mixing problem in the empty-start fits.
 It does not identify the true neighbourhood.
+
+**D6 result (added after running).** The timing run projected 19 minutes, so the full
+run went ahead.
+
+Decision under the rule above: **"no clear evidence either way"**. M4 is at the 80th
+percentile of the 50 full-size random ensembles: above the median, below the 95th
+percentile.
+
+Descriptively:
+- **Full-size ensembles:** test AUC median 0.9547, 5–95% range 0.9546–0.9549.
+- **M4:** 0.9548.
+- **M4 minus the median ensemble:** +0.0001, paired bootstrap 95% interval
+  [−0.0005, +0.0007].
+- **Number of models averaged:** the median ensemble AUC is 0.950 for 1 model,
+  0.9546 for 10, 0.9547 for 100 and 0.9547 for 3,883. Most of the gain comes from
+  averaging about 10 random models.
+- **M3** (0.953) is below every full-size ensemble (0th percentile).
+- **The lasso** (0.956) is above every full-size ensemble (100th percentile).
+- No model needed Firth's correction.
+
+Equal-weight averages of random predictor subsets match M4's test AUC to within 0.001.
+M4's advantage over single random subsets (D3) is therefore accounted for by model
+averaging. These data give no sign of a contribution from the graph's choice of
+predictors.

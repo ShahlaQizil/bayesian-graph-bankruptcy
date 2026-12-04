@@ -1,0 +1,2 @@
+"ensembles","models_per_ensemble","ensemble_auc_median","ensemble_auc_p05","ensemble_auc_p95","single_subset_auc_median","M4_auc","M4_percentile","M3_auc","M3_percentile","lasso_auc","lasso_percentile","firth_share","median_ensemble_id","M4_minus_median_ensemble_auc","diff_lo95","diff_hi95","verdict"
+50,3883,0.954744413835323,0.954639960208142,0.954866467707377,0.94879476584022,0.954813284358739,80,0.953298132843587,0,0.955586164677074,100,0,14,6.88705234159759e-05,-0.000505050505050564,0.000688705234159759,"no clear evidence either way"
