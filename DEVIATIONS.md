@@ -134,3 +134,82 @@ values for the true neighbours:
 The largest |z| among the other 51 predictors is 2.8. So two of the three true
 neighbours are detectable in these data, but the fitted graphical model does not
 pick them out (C2: true-edge PIPs 0.42–0.53).
+
+## D4 (2026-12-04): synthetic study of graph recovery with a rare binary node (specification)
+
+**Question.** Does the pattern seen in the real data also occur when the data come
+exactly from the model that `gcgm` assumes? The pattern has two parts:
+
+- the PIPs of the outcome's edges do not separate true from false edges;
+- the continuous subgraph becomes complete.
+
+If it occurs, it points to the model or sampler under rare binary nodes. If not, it
+points to a feature of the real data.
+
+**Data-generating model** (`R/09_simulation.R`). The graph and precision matrix are
+fixed once (seed 4040).
+
+- Nodes: 20 structured continuous nodes (`c01`–`c20`), one latent outcome node `Y`,
+  and one isolated continuous node `iso` that has no edges.
+- Graph among `c01`–`c20`: each pair is joined with probability 0.15.
+- `Y` has exactly 3 neighbours, drawn at random among `c01`–`c20`.
+- Precision matrix K: unit diagonal. Each edge among continuous nodes gets ±0.3,
+  with a random sign. Each Y edge gets −0.4.
+- If the smallest eigenvalue of K is below 0.2, the diagonal is raised until it is
+  0.2. The covariance is then rescaled to unit variances, which keeps the graph.
+- Each replication draws n rows from N(0, Σ). In the binary conditions, Y is the
+  latent Y thresholded at its population (1 − prevalence) quantile. The true model
+  therefore matches the Gaussian copula graphical model.
+- The true graph, Y's neighbours and their partial correlations are written to
+  `results/tables/simulation_truth.csv`.
+
+**Conditions.**
+
+- **Arm A (prevalence), n = 4,773:**
+  - prevalence 3%, 10% and 30%;
+  - a reference condition in which Y is kept continuous.
+- **Arm B (about 150 events):**
+  - n = 5,000 at 3%;
+  - n = 1,500 at 10%;
+  - n = 500 at 30%.
+
+There are 30 replications per condition, each with its own seed
+(100000 + 1000·condition + replication).
+
+**Fit.** `BDgraph::bdgraph(method = "gcgm", algorithm = "bdmcmc", g.prior = 0.2,
+df.prior = 3, g.start = "empty")`. Only Y is declared non-continuous, and only in the
+binary conditions. The number of iterations and the burn-in are fixed after timing one
+replication of the heaviest condition (n = 5,000, 3%; replication 0, not part of the
+study). The choice is recorded below, in "D4 iteration choice", before the full run.
+Only the run time of that replication is looked at.
+
+**Metrics per replication.**
+
+- For Y's 21 candidate edges (3 true and 18 false, including the edge to `iso`):
+  - the mean PIP of the true and of the false edges, and the maximum PIP among the
+    false edges;
+  - precision and recall at PIP > 0.5;
+  - AUPRC, computed as average precision. Chance level is 3/21 = 0.14.
+- Density among the 20 structured continuous nodes (PIP > 0.5), with the edge
+  recovery rates (TPR and FPR) for that subgraph.
+- The mean PIP of `iso` over its 21 edges.
+
+**Decision rule (fixed now).** "Collapse reproduced" means: in at least one of the
+two 3% conditions (A: n = 4,773; B: n = 5,000), at least 50% of replications have a
+density among continuous nodes above 0.9 *or* a mean PIP for `iso` above 0.5.
+Otherwise the result is reported as "not reproduced in synthetic data". That would
+point to a feature of the real data (non-Gaussian margins, ties, near-collinear
+ratios, the scale artefacts) rather than to the model under rare binary nodes. Either
+result is reported.
+
+Recovery of Y's edges (the true versus false PIP gap, and AUPRC) is reported for every
+condition. No threshold is set for it. Arm B separates prevalence from the number of
+events.
+
+**Outputs.**
+
+- `results/tables/simulation_replications.csv`
+- `simulation_summary.csv`
+- `simulation_truth.csv`
+- `simulation_verdict.txt`
+- `results/figures/fig8_simulation.png`
