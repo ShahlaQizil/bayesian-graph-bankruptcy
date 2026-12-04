@@ -1,0 +1,2 @@
+"graph_seed","true_cont_density","y_neighbours","y_partial_correlations","n_cont_edges","sim_iter","sim_burnin"
+4040,0.194736842105263,"c12 c14 c18","0.308 0.308 0.308",37,10000,5000

@@ -5,9 +5,10 @@
 # Usage:
 #   Rscript R/09_simulation.R time    # one replication of the heaviest condition; prints run time only
 #   Rscript R/09_simulation.R run     # all conditions x 30 replications (parallel)
+#   Rscript R/09_simulation.R figure  # redraw fig8 from results/tables/simulation_replications.csv
 suppressMessages({ library(BDgraph); library(parallel) })
 mode <- commandArgs(trailingOnly = TRUE)[1]
-stopifnot(mode %in% c("time", "run"))
+stopifnot(mode %in% c("time", "run", "figure"))
 
 SIM_ITER   <- 10000   # fixed in DEVIATIONS.md D4 after the timing run
 SIM_BURNIN <- 5000
@@ -88,6 +89,42 @@ one_rep <- function(cond, rep, iter = SIM_ITER, burnin = SIM_BURNIN) {
              iso_pip_mean = mean(P["iso", setdiff(nodes, "iso")]), minutes = mins)
 }
 
+# ---- figure --------------------------------------------------------------------
+draw_fig8 <- function(res) {
+  blue <- "#257de0"; orange <- "#f47230"; ink <- "#191919"; ink2 <- "#666666"; grid <- "#e6e6e6"
+  png("results/figures/fig8_simulation.png", width = 1600, height = 1150, res = 150)
+  par(mfrow = c(2, 2), mar = c(4, 13.5, 2.6, 1), oma = c(0, 0, 1.6, 0), las = 1,
+      col.axis = ink2, fg = ink2, family = "sans")
+  labs <- conditions$label; ypos <- rev(seq_along(labs))
+  strip <- function(var, title, xlim, ref = NULL, extra = NULL) {
+    plot(NA, xlim = xlim, ylim = c(0.5, length(labs) + 0.5), yaxt = "n", bty = "n", xlab = "", ylab = "")
+    abline(v = pretty(xlim), col = grid)
+    if (!is.null(ref)) abline(v = ref, col = ink2, lty = 2)
+    axis(2, at = ypos, labels = labs, tick = FALSE, col.axis = ink, cex.axis = 0.8)
+    for (k in seq_along(labs)) {
+      v <- res[res$condition == conditions$id[k], var]
+      points(v, ypos[k] + runif(length(v), -0.2, 0.2), pch = 16, col = adjustcolor(blue, 0.5), cex = 0.8)
+      if (!is.null(extra)) { v2 <- res[res$condition == conditions$id[k], extra]
+        points(v2, ypos[k] + runif(length(v2), -0.2, 0.2), pch = 16, col = adjustcolor(orange, 0.6), cex = 0.8) }
+    }
+    title(title, adj = 0, col.main = ink, cex.main = 0.95)
+  }
+  set.seed(1)
+  strip("y_false_pip_mean", "Y-edge PIP: true (orange), false (blue)", c(0, 1), extra = "y_true_pip_mean")
+  strip("y_auprc", sprintf("AUPRC for Y's edges (chance = %.2f)", 3 / (p - 1)), c(0, 1), ref = 3 / (p - 1))
+  strip("cont_density", sprintf("Density, continuous nodes (truth %.2f)", true_density),
+        c(0, 1), ref = c(true_density, 0.9))
+  strip("iso_pip_mean", "Mean PIP of the isolated node (collapse > 0.5)", c(0, 1), ref = 0.5)
+  mtext(sprintf("Synthetic study (D4): %d replications per condition, BDgraph gcgm, %d iterations", max(res$rep), SIM_ITER),
+        outer = TRUE, adj = 0, col = ink, cex = 0.85)
+  dev.off()
+}
+
+if (mode == "figure") {
+  invisible(draw_fig8(read.csv("results/tables/simulation_replications.csv")))
+  quit(save = "no")
+}
+
 if (mode == "time") {
   cond <- conditions[conditions$id == 5, ]     # heaviest: n = 5000, 3%
   r <- one_rep(cond, rep = 0)                  # rep 0 is not part of the study
@@ -130,32 +167,4 @@ cat("Decision rule (3% conditions, share of replications with collapse):",
     paste(sprintf("%.2f", c3), collapse = " / "), "->", verdict, "\n")
 writeLines(verdict, "results/tables/simulation_verdict.txt")
 print(summ, digits = 3)
-
-# ---- figure --------------------------------------------------------------------
-blue <- "#257de0"; orange <- "#f47230"; ink <- "#191919"; ink2 <- "#666666"; grid <- "#e6e6e6"
-png("results/figures/fig8_simulation.png", width = 1600, height = 1150, res = 150)
-par(mfrow = c(2, 2), mar = c(4, 13.5, 2.6, 1), oma = c(0, 0, 1.6, 0), las = 1,
-    col.axis = ink2, fg = ink2, family = "sans")
-labs <- conditions$label; ypos <- rev(seq_along(labs))
-strip <- function(var, title, xlim, ref = NULL, extra = NULL) {
-  plot(NA, xlim = xlim, ylim = c(0.5, length(labs) + 0.5), yaxt = "n", bty = "n", xlab = "", ylab = "")
-  abline(v = pretty(xlim), col = grid)
-  if (!is.null(ref)) abline(v = ref, col = ink2, lty = 2)
-  axis(2, at = ypos, labels = labs, tick = FALSE, col.axis = ink, cex.axis = 0.8)
-  for (k in seq_along(labs)) {
-    v <- res[res$condition == conditions$id[k], var]
-    points(v, ypos[k] + runif(length(v), -0.2, 0.2), pch = 16, col = adjustcolor(blue, 0.5), cex = 0.8)
-    if (!is.null(extra)) { v2 <- res[res$condition == conditions$id[k], extra]
-      points(v2, ypos[k] + runif(length(v2), -0.2, 0.2), pch = 16, col = adjustcolor(orange, 0.6), cex = 0.8) }
-  }
-  title(title, adj = 0, col.main = ink, cex.main = 0.95)
-}
-set.seed(1)
-strip("y_false_pip_mean", "Mean PIP of Y edges: true (orange) vs false (blue)", c(0, 1), extra = "y_true_pip_mean")
-strip("y_auprc", sprintf("AUPRC for Y's edges (chance = %.2f)", 3 / (p - 1)), c(0, 1), ref = 3 / (p - 1))
-strip("cont_density", sprintf("Density among continuous nodes (truth %.2f; collapse > 0.9)", true_density),
-      c(0, 1), ref = c(true_density, 0.9))
-strip("iso_pip_mean", "Mean PIP of the isolated node (collapse > 0.5)", c(0, 1), ref = 0.5)
-mtext(sprintf("Synthetic study (D4): %d replications per condition, BDgraph gcgm, %d iterations", REPS, SIM_ITER),
-      outer = TRUE, adj = 0, col = ink, cex = 0.85)
-dev.off()
+invisible(draw_fig8(res))

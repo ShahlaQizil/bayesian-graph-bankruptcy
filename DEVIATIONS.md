@@ -221,6 +221,24 @@ suggested, chosen to reduce the risk that a short chain causes or hides a collap
 Estimated total: about 40 minutes on 14 parallel workers. Only the run time of the
 timing replication was looked at.
 
+**D4 result (added after the full run).** Not reproduced in synthetic data. The share
+of replications with collapse was 0.00 in both 3% conditions, and 0.00 in every other
+condition. All 210 replications recovered the true graph:
+- median true Y-edge PIP 1.00;
+- median false Y-edge PIP 0.006–0.038;
+- AUPRC 1.00;
+- density among the continuous nodes 0.195 (the truth), maximum 0.205;
+- the largest mean PIP for `iso` was 0.05.
+
+Following the rule above, this points to a feature of the real data rather than to
+the model under a rare binary node. The study does not say which feature it is.
+
+The first full run crashed before any fit, because the job list was not exported to
+the cluster workers. The fix changed nothing in the design. After the run,
+`R/09_simulation.R` gained a `figure` mode that redraws fig8 from the saved
+replications, and two clipped panel titles were shortened. The numbers did not
+change.
+
 ## D5 (2026-12-04): diagnostics and sensitivity on the real data (specification)
 
 **D5a. Diagnostics of the saved main-fit chains** (`R/10_diagnostics.R`; no new
