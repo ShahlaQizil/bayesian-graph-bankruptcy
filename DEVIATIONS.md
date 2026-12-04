@@ -479,3 +479,28 @@ the full-start neighbourhood is the true one:
 - for that run the pattern was noticed before this check was defined.
 
 **Output.** `results/tables/pip_vs_glm.csv`.
+
+**D7 result (added after computing).**
+
+| Run | Spearman ρ (PIP vs \|z\|) | Top-8 \|z\| with PIP > 0.5 | Edges with PIP > 0.5 (chance count for top 8) |
+|---|---|---|---|
+| main chain 1 | −0.01 | 4 | 27 (4.0) |
+| main chain 2 | −0.08 | 3 | 29 (4.3) |
+| main fit, pooled | −0.09 | 3 | 25 (3.7) |
+| `g.prior = 0.05` | 0.18 | 6 | 32 (4.7) |
+| `g.prior = 0.5` | −0.15 | 5 | 32 (4.7) |
+| 3× longer chain | −0.01 | 5 | 31 (4.6) |
+| `g.start = "full"` | **0.42** | **8** | 15 (2.2) |
+| `ssgraph` | **0.41** | 1 | 1 (0.1) |
+
+By the rule above:
+- the full-start run is consistent with the glm evidence (ρ ≥ 0.27);
+- the pooled main fit is not;
+- so the README wording is supported.
+
+The ssgraph run also meets the rule. Its PIPs are small, but their ranking follows
+|z|. It was not singled out before this check.
+
+None of the empty-start BDMCMC runs exceeds ρ = 0.18, and their top-8 counts are
+near chance. As fixed above, this supports a mixing problem in the empty-start fits.
+It does not identify the true neighbourhood.

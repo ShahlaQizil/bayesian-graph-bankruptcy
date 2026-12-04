@@ -1,0 +1,9 @@
+"run","spearman_pip_vs_abs_z","top8_abs_z_with_pip_gt_0.5","edges_with_pip_gt_0.5","top8_expected_by_chance","consistent_with_glm"
+"main chain 1 (empty start)",-0.0126167333714504,4,27,4,FALSE
+"main chain 2 (empty start)",-0.0781017724413951,3,29,4.2962962962963,FALSE
+"main fit, pooled",-0.0911377930245855,3,25,3.7037037037037,FALSE
+"g.prior = 0.05",0.181856298837431,6,32,4.74074074074074,FALSE
+"g.prior = 0.5",-0.146026300743282,5,32,4.74074074074074,FALSE
+"3x longer chain",-0.00850009529254812,5,31,4.59259259259259,FALSE
+"g.start = full",0.418119441273687,8,15,2.22222222222222,TRUE
+"ssgraph (spike-and-slab)",0.412925381481255,1,1,0.148148148148148,TRUE
