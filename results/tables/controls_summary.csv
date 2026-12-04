@@ -1,0 +1,11 @@
+"analysis","edge_group","n","mean_pip","min_pip","max_pip"
+"Main (real Y, 3.2%)","54 real predictors",54,0.502259647780778,0.438345470625622,0.578674435882061
+"C1 negative control","54 real predictors",54,0.493283074935185,0.3427377889,0.6618174439
+"C1 negative control","Y - noise_cont",1,0.4659212326,0.4659212326,0.4659212326
+"C1 negative control","Y - noise_bin",1,0.4506095282,0.4506095282,0.4506095282
+"C1 negative control","noise_cont - 54 predictors",54,0.96805435102037,0.5315565973,1
+"C1 negative control","noise_bin - 54 predictors",54,0.50134197817037,0.2989881466,0.7000565231
+"C2 positive control (simulated Y, 3.1%)","3 true edges",3,0.460128213666667,0.4151824775,0.5283891747
+"C2 positive control (simulated Y, 3.1%)","51 other edges",51,0.502674298945098,0.3745407673,0.6209331474
+"C3 positive control (simulated Y, 30.0%)","3 true edges",3,1,1,1
+"C3 positive control (simulated Y, 30.0%)","51 other edges",51,0.027269898145098,0.0023277883,0.2607447835

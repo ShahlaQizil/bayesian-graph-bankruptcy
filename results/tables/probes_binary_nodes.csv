@@ -1,0 +1,8 @@
+"run","binary_nodes","density_continuous","noise_pip_mean","noise_pip_max"
+"gcgm, bdmcmc, continuous only","none",0.387518142235123,0.00600780571320755,0.039180905
+"ggm on normal scores, bdmcmc","none",0.402757619738752,0.00646729484528302,0.0257003205
+"ggm on normal scores, bd-dmh","none",0.417271407837446,0.00447765159056604,0.0306940176
+"main fit (gcgm, 2 chains)","Y 3.2% + flag",1,NA,NA
+"control C1 (gcgm)","Y 3.2% + flag + noise_bin",1,0.97629015769434,1
+"control C2 (gcgm)","Y 3.1% + flag",1,NA,NA
+"control C3 (gcgm)","Y 30.0% + flag",0.408563134978229,NA,NA

@@ -1,0 +1,5 @@
+"model","n_predictors","predictors","firth"
+"M1_Altman_type",4,"x54 x68 x01 x36",FALSE
+"M2_Lasso",25,"x01 x09 x13 x19 x30 x34 x36 x39 x40 x41 x44 x45 x46 x51 x57 x62 x65 x68 x70 x73 x75 x79 x85 x87 x92",FALSE
+"M3_Graph_MPM",25,"x85 x54 x59 x28 x16 x19 x56 x53 x50 x21 x04 x40 x20 x01 x68 x65 x60 x79 x35 x92 x09 x30 x64 x22 x70",FALSE
+"M4_Graph_BMA",27.122020980162,"3883 distinct Markov blankets (top weight 0.00)",FALSE

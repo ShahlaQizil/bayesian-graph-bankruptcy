@@ -42,3 +42,37 @@ with the same settings as the main fit (training data, `gcgm`, 20,000 iterations
 - **C3 Positive control, common outcome.** As C2, but `a` is set so that the
   mean probability is 30%. Comparing C2 with C3 separates the effect of the
   outcome being rare from the effect of the data themselves.
+
+## D2 (2026-12-04): post-hoc probes after the negative control
+
+**What prompted it.** In C1 the independent continuous noise column had a mean edge
+PIP of 0.98 to the real predictors. In a correct analysis it should be near 0. In
+the main fit, 1,428 of 1,485 edges had a PIP above 0.5. This raised the question
+of whether the near-complete graph is real dependence among the ratios or an
+artefact.
+
+**What was added.** `R/07_probes.R` refits the same continuous predictors plus the
+noise column with the binary nodes removed (5,000 iterations each, seed 7):
+
+- with `gcgm`;
+- with `ggm` on normal scores, sampled by `bdmcmc`;
+- with `ggm` on normal scores, sampled by `bd-dmh`.
+
+It also reports the density among continuous nodes for the saved main fit and for
+C1–C3. Output: `results/tables/probes_binary_nodes.csv`.
+
+**Result.**
+
+- Without binary nodes, all three runs agree:
+  - density among continuous nodes is 0.39–0.42;
+  - the noise column's mean PIP is 0.004–0.006.
+- With a rare binary outcome (main, C1, C2), the continuous subgraph is complete
+  (density 1.000).
+- With the same predictors and a common binary outcome (C3, 30%), it is 0.41.
+
+The flag variable (7 ones in 4,773 firms) is present in C3 as well. So in these
+runs the collapse goes with the outcome being rare, not with binary nodes as such.
+
+**Not established.** The mechanism. It could be the sampling of the latent
+variable for a binary node with few ones, chain mixing, or a misuse on my side.
+I have not ruled any of these out.

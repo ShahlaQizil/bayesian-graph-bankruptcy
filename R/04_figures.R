@@ -57,7 +57,7 @@ out("fig3_trace.png", 1400, 650, {
 
 # 4. Calibration on the test set: small multiples, 5 risk-quantile bins
 out("fig4_calibration.png", 1400, 1250, {
-  par(mfrow = c(2, 2), mar = c(4.3, 4.5, 2.4, 1), oma = c(0, 0, 2, 0))
+  par(mfrow = c(2, 2), mar = c(4.3, 5.6, 2.4, 1), oma = c(0, 0.5, 2, 0), mgp = c(4.2, 0.8, 0))
   lims <- c(0.001, 0.6)
   for (m in names(pr$pred)) {
     p <- pr$pred[[m]]; y <- pr$yte
@@ -68,51 +68,48 @@ out("fig4_calibration.png", 1400, 1250, {
     abline(0, 1, col = ink2, lty = 2)
     segments(pm, pmax(wil[, 1], lims[1]), pm, wil[, 2], col = blue, lwd = 2)
     points(pm, pmax(obs, lims[1]), pch = 21, bg = blue, col = "white", cex = 1.5)
-    rug(p, col = adjustcolor(ink2, 0.15))
+    rug(pmin(pmax(p, lims[1]), lims[2]), col = adjustcolor(ink2, 0.15))
     title(gsub("_", " ", m), adj = 0, col.main = ink, cex.main = 1)
   }
-  mtext("Calibration on the test set (2,046 firms, 66 bankruptcies), 5 bins, 95% Wilson intervals; 0 events drawn at the axis floor",
+  mtext("  Calibration on the test set (2,046 firms, 66 bankruptcies): 5 risk bins, 95% Wilson intervals; bins with 0 events drawn at the axis floor",
         outer = TRUE, adj = 0, col = ink, cex = 0.8, line = 0.5)
 })
 
 # 5. Structural uncertainty per test firm
 out("fig5_structural_uncertainty.png", 1500, 750, {
   su <- pr$su[order(pr$su$p_bma), ]; x <- seq_len(nrow(su))
-  par(mar = c(4.5, 4.5, 2.6, 1))
+  par(mar = c(4.5, 5.6, 2.6, 1), mgp = c(4.2, 0.8, 0))
   plot(NA, xlim = range(x), ylim = range(c(su$q05, su$q95, 1e-4)), log = "y", bty = "n",
        xlab = "Test firms, sorted by model-averaged risk", ylab = "Predicted risk (log scale)")
   col <- ifelse(su$y == 1, orange, adjustcolor(blue, 0.35))
   segments(x, su$q05, x, su$q95, col = col, lwd = ifelse(su$y == 1, 1.6, 0.8))
   points(x[su$y == 1], su$p_bma[su$y == 1], pch = 21, bg = orange, col = "white", cex = 0.9)
   abline(h = pr$base_rate, col = ink2, lty = 2)
-  text(1, pr$base_rate, "training base rate", pos = 3, col = ink2, cex = 0.75, adj = 0)
+  text(40, pr$base_rate, "training base rate (3.2%)", adj = c(0, -0.5), col = ink2, cex = 0.75)
   legend("topleft", c("non-bankrupt firm: 5-95% range across graphs", "bankrupt firm (dot = averaged risk)"),
          col = c(adjustcolor(blue, 0.6), orange), lwd = 2, bty = "n", text.col = ink, cex = 0.8)
   title("How much does a firm's predicted risk change across plausible graphs?", adj = 0, col.main = ink, cex.main = 1)
 })
 
-# 6. Neighbourhood of Bankrupt in the median-probability graph
-out("fig6_y_neighbourhood.png", 1300, 1150, {
-  nb <- y_pip$short[y_pip$pip_pooled > 0.5]
-  v <- c("Y", nb); k <- length(nb)
-  ang <- pi / 2 - 2 * pi * (seq_len(k) - 1) / k
-  xy <- rbind(c(0, 0), cbind(cos(ang), sin(ang)))
-  rownames(xy) <- v
-  par(mar = c(1, 1, 2.6, 1))
-  plot(NA, xlim = c(-1.9, 1.9), ylim = c(-1.35, 1.35), asp = 1, axes = FALSE, xlab = "", ylab = "")
-  for (i in 1:(length(v) - 1)) for (j in (i + 1):length(v)) {
-    pp <- pip[v[i], v[j]] + pip[v[j], v[i]]
-    if (pp > 0.5) segments(xy[i, 1], xy[i, 2], xy[j, 1], xy[j, 2],
-                           col = if (i == 1) orange else adjustcolor(ink2, 0.45),
-                           lwd = if (i == 1) 1 + 4 * pp else 1)
-  }
-  points(xy[-1, 1], xy[-1, 2], pch = 21, bg = blue, col = "white", cex = 2.2)
-  points(0, 0, pch = 21, bg = orange, col = "white", cex = 3.4)
-  text(0, -0.13, "Bankrupt", col = ink, cex = 0.85, font = 2)
-  nm <- d$lookup$name[match(nb, d$lookup$short)]
-  text(xy[-1, 1] * 1.08, xy[-1, 2] * 1.08, short_name(nm, 34), cex = 0.72, col = ink,
-       adj = ifelse(xy[-1, 1] >= 0, 0, 1))
-  title("Neighbours of Bankrupt (edge PIP > 0.5); orange width = PIP, grey = links among neighbours",
-        adj = 0, col.main = ink, cex.main = 0.95)
+# 6. Full posterior edge-probability matrix (Y first): how dense is the graph?
+out("fig6_pip_heatmap.png", 1200, 1150, {
+  ramp <- colorRampPalette(c("#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#0f4a96", "#0e3d7e"))(100)
+  M <- pip; diag(M) <- NA; p <- nrow(M)
+  par(mar = c(3.5, 3.5, 4.2, 6.5))
+  image(1:p, 1:p, M[, p:1], col = ramp, zlim = c(0, 1), axes = FALSE, xlab = "", ylab = "", useRaster = TRUE)
+  b <- which(rownames(M) == "x85")
+  axis(1, at = c(1, b), labels = c("Y", "flag"), tick = FALSE, col.axis = orange, font = 2, line = -0.6)
+  axis(2, at = c(p, p + 1 - b), labels = c("Y", "flag"), tick = FALSE, col.axis = orange, font = 2, line = -0.6)
+  rect(b - 0.5, 0.5, b + 0.5, p + 0.5, border = orange, lwd = 1.5)
+  mtext("54 predictors (training order)", side = 1, line = 1.6, col = ink2, cex = 0.8, adj = 0.55)
+  rect(0.5, p - 0.5, p + 0.5, p + 0.5, border = orange, lwd = 1.5)
+  ut <- upper.tri(pip)
+  title(sprintf("Posterior edge probabilities: %d of %d edges have PIP > 0.5
+The two binary nodes (outlined: Y and Liability-Assets Flag) sit near 0.5",
+                sum(pip[ut] > 0.5), sum(ut)), adj = 0, col.main = ink, cex.main = 0.95)
+  par(new = TRUE, mar = c(8, 0, 8, 2.2), fig = c(0.93, 1, 0, 1))
+  image(1, seq(0, 1, length.out = 100), t(seq(0, 1, length.out = 100)), col = ramp, axes = FALSE, xlab = "", ylab = "")
+  axis(4, at = seq(0, 1, 0.25), las = 1, cex.axis = 0.75, col.axis = ink2, tick = FALSE, line = -0.6)
+  mtext("PIP", side = 3, line = 0.4, col = ink2, cex = 0.8)
 })
 cat("figures written\n")
