@@ -6,7 +6,8 @@ with a Bayesian Gaussian copula graphical model (R package
 predictors and to measure how much a firm's predicted risk depends on which graph is
 true.
 
-The data are 6,819 firms, of which 220 went bankrupt. The predictors are 53 continuous
+The data are 6,819 Taiwanese listed firms (UCI dataset 572, 'Taiwanese Bankruptcy
+Prediction'), of which 220 went bankrupt. The predictors are 53 continuous
 ratios and one binary indicator.
 
 **Main findings:**
