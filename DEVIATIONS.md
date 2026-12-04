@@ -371,3 +371,59 @@ The other fitting scripts already set `cores = 1`:
 - R/02 and R/05;
 - R/09 (inside each worker);
 - R/11.
+
+## D6 (2026-12-05): random-subset ensemble baseline (specification, written before running)
+
+**What prompted it.** A second external review. In D3, M4 (test AUC 0.955) is at the
+95th percentile of single random 25-predictor models. But M4 is not a single model.
+It averages logistic models over 3,883 distinct neighbourhoods of Y, with posterior
+weights. Part of its edge over a single model may come from averaging alone, not from
+the graph's choice of predictors. D6 separates the two.
+
+**Design** (`R/15_random_ensemble.R`).
+
+- A random ensemble averages K = 3,883 logistic models: the number of distinct
+  neighbourhoods in M4.
+- Each model uses a random subset of the 54 predictors. Its size is drawn from M4's
+  posterior-weighted neighbourhood sizes (`y_markov_blankets.csv`: sizes 14–39,
+  weighted mean 27.1).
+- Predicted probabilities are averaged with equal weights. M4's weights are close to
+  equal: their effective number is 3,775 of 3,883.
+- Fitting and transform are identical to M4 in `R/03_evaluate.R`:
+  - training normal scores, with the flag kept as 0/1;
+  - unpenalised `glm`;
+  - Firth's `logistf` if `glm` warns or does not converge.
+- B = 50 ensembles, seed 6000 + ensemble number, run in parallel. The metrics are
+  test AUC, Brier score and log loss. They are also recorded after the first 1, 10,
+  100 and 1,000 models of each ensemble, to show how much averaging alone changes.
+- The 3-hour rule applies. A timing run of one 200-model ensemble (`time` mode,
+  ensemble 0, not part of the study) is done first. If the projected run time is
+  above 3 hours, the run is not done without the author's approval.
+
+**Outputs.**
+
+- `results/tables/random_ensemble_baseline.csv`: one row per ensemble and step.
+- `results/tables/random_ensemble_summary.csv`, which reports:
+  - the median and 5–95% range of the full-size ensemble AUCs;
+  - the percentiles of M4, M3 and the lasso within that distribution;
+  - the median single-subset AUC from D3 for comparison;
+  - the Firth share;
+  - a paired stratified bootstrap (2,000 resamples, seed 2026, as in
+    `R/03_evaluate.R`) of the test-AUC difference between M4 and the full-size
+    ensemble whose AUC is closest to the median.
+
+The spread across ensembles reflects only the random choice of subsets, not
+test-set sampling. That is why the paired bootstrap is included.
+
+**Decision rule (fixed now).**
+
+- **"Graph adds nothing beyond averaging"**: M4's AUC is at or below the median of
+  the random ensembles (percentile ≤ 50).
+- **"Graph adds something beyond averaging"**: M4 is at or above the 95th
+  percentile *and* the lower end of the paired bootstrap interval for M4 minus the
+  median ensemble is above 0.
+- **Otherwise**: "no clear evidence either way".
+
+**Caveat recorded in advance.** The test set and the M4, M3 and lasso AUCs were
+already known when this was written, as were the D3 results. The D6 result itself
+had not been seen. One test split with 66 events limits what any verdict can show.
