@@ -13,12 +13,18 @@ ratios and one binary indicator.
 **Main findings:**
 
 1. **The models predict well, but the graph adds little or nothing over random
-   25-predictor subsets.**
+   predictor subsets.**
    - Test AUC: 0.953 for the median-probability graph model (M3), 0.955 for the
      model-averaged graph model (M4), 0.956 for the lasso.
-   - Random subsets of 25 predictors give test AUC median 0.949 (5–95% range
+   - Single random subsets of 25 predictors give test AUC median 0.949 (5–95% range
      0.939–0.954). M3 is at their 86th percentile, M4 at the 95th and the lasso at
      the 96th.
+   - M4 averages thousands of models. Equal-weight averages of the same number of
+     random-subset models match it: median AUC 0.9547 against M4's 0.9548. The
+     difference is +0.0001 [−0.0005, 0.0007]. Under the decision rule fixed in
+     advance this is "no clear evidence either way" (D6). M4's edge over single
+     random subsets is accounted for by model averaging, which reaches its plateau
+     after about 10 models.
    - Paired AUC differences from the lasso lie within ±0.008. That is no evidence of
      a difference; it does not show equivalence.
 2. **The outcome's neighbourhood is not recovered, and the main fit's posterior is not
@@ -144,6 +150,26 @@ Paired bootstrap differences from the lasso, in AUC:
 - M4 also averages thousands of models, which by itself tends to help.
 - So the graph-based choice of predictors gives no clear gain over a random choice of
   the same size.
+
+**Random-subset ensembles** (D6, post hoc; `R/15_random_ensemble.R`).
+
+The test separates the graph's choice of predictors from the effect of averaging.
+Each ensemble:
+- averages 3,883 logistic models, as many as M4 has neighbourhoods;
+- gives each model a random predictor subset whose size is drawn from M4's
+  posterior-weighted sizes;
+- weights the models equally.
+
+There are 50 such ensembles.
+
+- Full-size ensembles: test AUC median 0.9547 (5–95% range 0.9546–0.9549). M4
+  (0.9548) is at their 80th percentile.
+- M4 minus the median ensemble: +0.0001, paired bootstrap 95% interval
+  [−0.0005, 0.0007]. Decision, fixed in advance: "no clear evidence either way".
+- Averaging about 10 random models already gives 0.9546.
+- M3 lies below every full-size ensemble, and the lasso above every one.
+
+![Random ensembles](results/figures/fig10_random_ensemble.png)
 - M3 and M4 take their predictors from the main fit, whose neighbourhood of the
   outcome is not stable (see below). Their AUCs say nothing about whether that
   neighbourhood is right.
