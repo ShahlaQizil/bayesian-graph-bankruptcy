@@ -76,3 +76,61 @@ runs the collapse goes with the outcome being rare, not with binary nodes as suc
 **Not established.** The mechanism. It could be the sampling of the latent
 variable for a binary node with few ones, chain mixing, or a misuse on my side.
 I have not ruled any of these out.
+
+## D3 (2026-12-04): random-subset baseline, input checks, information check for C2
+
+These analyses were prompted by two external reviews of the first results. They are
+post hoc.
+
+**D3a. Random-subset baseline (results already seen once).** The question: is the
+graph-based choice of predictors (M3, M4) better than an arbitrary choice? An
+exploratory version of this check has **already been run once**, and its results
+were seen before this entry was written. They are reported here for transparency:
+
+- design: 200 random subsets of 25 of the 54 predictors; unpenalised logistic
+  regression on training normal scores; test AUC;
+- result: median 0.949, IQR 0.944–0.952, 5–95% range 0.938–0.955.
+
+That run used seed 1 and a slightly different normal-score transform for the test
+data (rank-based rather than the training-ECDF map of `R/03_evaluate.R`).
+
+`R/08_random_subsets.R` is the clean, reproducible version:
+
+- the same 200 × 25 design;
+- seed 2026;
+- the exact normal-score transform and test set of `R/03_evaluate.R`, with the
+  binary flag kept as 0/1;
+- unpenalised `glm`.
+
+It writes `results/tables/random_subset_baseline.csv` with:
+
+- the AUC, Brier score and log loss of each subset;
+- a summary row;
+- the percentile of M3's and M4's test AUC within the subset distribution.
+
+Whatever this run gives is reported, whether or not it matches the exploratory
+numbers.
+
+**D3b. Input checks for C1 (no new analysis files; exploratory script, results
+seen).** These rule out input mis-specification and column misalignment as
+explanations for the C1 results:
+
+- `not.cont` is a 0/1 vector of length 57 that flags exactly Y, x85 and noise_bin.
+- Numbers of ones: Y 154, x85 7, noise_bin 169.
+- The row and column names of the PIP matrix match the order of the data columns.
+- The saved Y is identical to the real training Y.
+- `noise_cont` has a maximum |r| of 0.034 with the 54 predictors.
+
+**D3c. Information check for C2 (exploratory script, results seen).** The question
+is whether the 3% simulated outcome in C2 carries enough information to find its
+neighbours. A plain logistic `glm` of the C2 outcome on all 54 normal-scored
+predictors (same simulation, same seed as `R/05_controls.R`) gives these |z|
+values for the true neighbours:
+
+- x68: 4.5;
+- x01: 3.7;
+- x54: 0.5. This one is weakened by collinearity with the other ratios.
+
+The largest |z| among the other 51 predictors is 2.8. So two of the three true
+neighbours are detectable in these data, but the fitted graphical model does not
+pick them out (C2: true-edge PIPs 0.42–0.53).
