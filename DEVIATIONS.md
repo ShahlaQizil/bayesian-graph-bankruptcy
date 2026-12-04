@@ -429,3 +429,53 @@ test-set sampling. That is why the paired bootstrap is included.
 **Caveat recorded in advance.** The test set and the M4, M3 and lasso AUCs were
 already known when this was written, as were the D3 results. The D6 result itself
 had not been seen. One test split with 66 events limits what any verdict can show.
+
+## D7 (2026-12-05): Y-edge PIPs against independent logistic-regression evidence (specification, written before computing)
+
+**What prompted it, and what had been seen.** This check was suggested after a
+pattern was **noticed in the full-start run's results** (D5b), so for that run it is
+not a test. The 8 predictors with the largest |z| in the full `glm` of the real
+outcome (D3c, `check_c2_glm.csv`) are x46, x57, x34, x19, x44, x51, x22 and x70.
+All 8 are among the 15 Y edges with PIP > 0.5 in the `g.start = "full"` run.
+
+What else had been seen before this entry was written:
+- the main fit's Y-edge PIPs (fig1, `y_edge_pip.csv`);
+- the ssgraph run's PIPs: only x19 was above 0.5, so its top-8 count is already
+  known to be 1;
+- the correlations of each sensitivity run's Y-edge PIPs with the pooled main fit.
+
+No Spearman correlation with |z| had been computed for any run.
+
+**Reference.** |z| of each of the 54 predictors in the full `glm` of the real
+training outcome on normal scores, recomputed exactly as in `R/14_check_c2_glm.R`.
+`R/16_pip_vs_glm.R` asserts that its top 8 match `check_c2_glm.csv`.
+
+**Metric (fixed now, the same for every run).**
+- The Spearman correlation between the 54 Y-edge PIPs and |z|.
+- Also reported:
+  - how many of the top-8 |z| predictors have PIP > 0.5;
+  - the number of Y edges with PIP > 0.5;
+  - the top-8 count expected by chance, 8 × (edges with PIP > 0.5) / 54.
+
+**Runs.** These use existing outputs only, with no new fits:
+- main chains 1 and 2;
+- the pooled main fit;
+- `g.prior = 0.05` and `0.5`;
+- the 3× longer chain;
+- `g.start = "full"`;
+- `ssgraph`.
+
+**Reading rule (fixed now).** A run is called "consistent with the glm evidence" if
+its Spearman correlation is at least 0.27. That is about the two-sided 5% critical
+value for n = 54. The README may then say: "a run started from the full graph found a
+neighbourhood consistent with independent logistic-regression evidence; the
+empty-start main fit did not". It may say this only if the full-start run meets the
+rule and the pooled main fit does not.
+
+Even then, this is supporting evidence for a mixing problem. It is not evidence that
+the full-start neighbourhood is the true one:
+- |z| from a single `glm` is itself affected by collinearity;
+- the full-start run is a single chain;
+- for that run the pattern was noticed before this check was defined.
+
+**Output.** `results/tables/pip_vs_glm.csv`.
