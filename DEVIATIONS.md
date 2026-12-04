@@ -289,3 +289,47 @@ without the author's approval. In that case it is listed as not run.
 
 No decision threshold is set. The results are reported descriptively, at the level the
 evidence supports.
+
+**D5a result (added after running; committed with the outputs above).** The two main
+chains do not agree on the Y edges:
+
+- the between-chain correlation of the 54 Y-edge PIPs is 0.004;
+- the mean absolute difference is 0.053 and the maximum 0.223;
+- 24 of 54 edges fall on different sides of 0.5;
+- the median ESS of a Y-edge indicator is 96 (minimum 65) out of 2,000 saved
+  samples;
+- Y's degree moves between 14 and 39 (median 27 in both chains);
+- the BDMCMC weights are nearly constant (CV 0.012), so the unweighted ESS is a fair
+  guide.
+
+The differences between Y edges in the main fit are therefore within Monte Carlo
+noise.
+
+**D5b result (added after running).** The ssgraph timing run projected 18 minutes
+for 20,000 iterations, so ssgraph was run (17.5 minutes).
+
+| Run | Y-edge PIP min / mean / max | Continuous density |
+|---|---|---|
+| main (2 chains, empty start) | 0.44 / 0.50 / 0.58 | 1.000 |
+| `prior_005` | 0.40 / 0.50 / 0.62 (0.18 expected if the Bayes factors held) | 1.000 |
+| `prior_05` | 0.43 / 0.52 / 0.62 (0.80 expected) | 1.000 |
+| `long` | 0.46 / 0.51 / 0.59 | 1.000 |
+| `start_full` | 0.00 / 0.29 / 1.00 (14 edges > 0.95, 1 at 0.83, 39 < 0.2) | 0.433 |
+| `ssgraph` | 0.004 / 0.02 / 0.53 (one edge, `x19`, above 0.5) | 0.409 |
+
+Descriptively:
+
+1. From an empty start, BDMCMC gives Y-edge PIPs near 0.5 whatever the prior. So the
+   values near 0.5 do not behave like a fixed Bayes factor applied to the prior odds.
+2. A three-times-longer chain changes nothing.
+3. Two other runs give a continuous density of 0.41–0.43, close to the runs without
+   binary nodes (D2, 0.39–0.42):
+   - BDMCMC started from the full graph;
+   - the independent spike-and-slab sampler.
+
+   The two runs disagree on Y's neighbourhood: 15 edges versus 1. Only `x19` is
+   above 0.5 in both.
+
+The complete continuous graph is therefore not stable across starting graph and
+sampler. Each sensitivity run is a single chain, so these runs do not show which
+answer, if any, is the correct posterior.
