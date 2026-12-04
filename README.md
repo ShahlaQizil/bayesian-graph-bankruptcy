@@ -443,4 +443,10 @@ Rscript R/16_pip_vs_glm.R           # D7
 
 Code: MIT. Data: CC BY 4.0 (UCI), not redistributed here.
 
-The analysis was carried out with the help of an AI assistant (Claude).
+## Use of AI assistance
+
+This project was carried out with substantial help from an AI assistant (Claude, Anthropic).
+The assistant drafted the code, ran the analyses and drafted the text, under my direction.
+I set the research questions and the analysis rules, approved each analysis before it was run,
+obtained independent expert reviews and had their points addressed, and decided what is claimed.
+All decisions and the final content are my responsibility.
