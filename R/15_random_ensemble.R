@@ -7,10 +7,11 @@
 # Usage:
 #   Rscript R/15_random_ensemble.R time   # one ensemble of 200 models; prints projected run time only
 #   Rscript R/15_random_ensemble.R run    # B ensembles of K models (parallel)
+#   Rscript R/15_random_ensemble.R figure # redraw fig10 from results/tables/random_ensemble_baseline.csv
 suppressMessages({ library(logistf); library(parallel) })
 source("R/config.R")
 mode <- commandArgs(trailingOnly = TRUE)[1]
-stopifnot(mode %in% c("time", "run"))
+stopifnot(mode %in% c("time", "run", "figure"))
 
 B      <- 50                       # number of random ensembles
 mb     <- read.csv("results/tables/y_markov_blankets.csv")
@@ -60,6 +61,38 @@ one_ensemble <- function(e, k = K) {
          t(metrics(rowMeans(P[, seq_len(s), drop = FALSE]))), firth_share = mean(firth[seq_len(s)]),
          mean_size = mean(sizes[seq_len(s)])))),
        p = rowMeans(P))
+}
+
+# ---- figure: test AUC against the number of averaged random models -------------
+draw_fig10 <- function(res) {
+  tm <- read.csv("results/tables/test_metrics.csv")
+  ref <- function(m) tm$estimate[tm$model == m & tm$metric == "AUC"]
+  single <- read.csv("results/tables/random_subset_baseline.csv"); single <- single$AUC[!is.na(single$subset)]
+  blue <- "#257de0"; orange <- "#f47230"; ink <- "#191919"; ink2 <- "#666666"; grid <- "#e6e6e6"
+  png("results/figures/fig10_random_ensemble.png", width = 1600, height = 950, res = 150)
+  par(las = 1, col.axis = ink2, fg = ink2, family = "sans", mar = c(4.5, 5.5, 3, 9.5))
+  steps <- sort(unique(res$models)); yl <- range(res$AUC, single, ref("M4_Graph_BMA"), ref("M2_Lasso"))
+  plot(NA, xlim = range(steps), ylim = yl, log = "x", bty = "n", xaxt = "n",
+       xlab = "Number of random-subset models averaged (log scale)", ylab = "")
+  title(ylab = "Test AUC", line = 4)
+  axis(1, at = steps, labels = format(steps, big.mark = ","))
+  abline(h = pretty(yl), col = grid)
+  set.seed(1)
+  for (s in steps) { v <- res$AUC[res$models == s]
+    points(s * exp(runif(length(v), -0.08, 0.08)), v, pch = 16, col = adjustcolor(blue, 0.45), cex = 0.8) }
+  lines(steps, tapply(res$AUC, res$models, median)[as.character(steps)], col = blue, lwd = 2)
+  refs <- c(M4 = ref("M4_Graph_BMA"), M3 = ref("M3_Graph_MPM"), Lasso = ref("M2_Lasso"))
+  abline(h = refs, col = c(orange, ink2, ink), lty = c(1, 2, 3), lwd = c(2, 1, 1))
+  mtext(sprintf("%s %.3f", names(refs), refs), side = 4, at = refs + c(0.0004, -0.0004, 0.0012),
+        line = 0.4, col = c(orange, ink2, ink), cex = 0.8)
+  title(sprintf("D6: %d random ensembles (blue; line = median) vs graph models and lasso", length(unique(res$ensemble))),
+        adj = 0, col.main = ink, cex.main = 0.95)
+  dev.off()
+}
+
+if (mode == "figure") {
+  invisible(draw_fig10(read.csv("results/tables/random_ensemble_baseline.csv")))
+  quit(save = "no")
 }
 
 if (mode == "time") {
@@ -117,24 +150,4 @@ summ$verdict <- if (m4_pct <= 50) "graph adds nothing beyond averaging" else
 write.csv(summ, "results/tables/random_ensemble_summary.csv", row.names = FALSE)
 print(t(summ))
 print(aggregate(AUC ~ models, res, median))
-
-# ---- figure: test AUC against the number of averaged random models -------------
-blue <- "#257de0"; orange <- "#f47230"; ink <- "#191919"; ink2 <- "#666666"; grid <- "#e6e6e6"
-png("results/figures/fig10_random_ensemble.png", width = 1600, height = 950, res = 150)
-par(las = 1, col.axis = ink2, fg = ink2, family = "sans", mar = c(4.5, 4.5, 3, 9.5))
-steps <- sort(unique(res$models)); yl <- range(res$AUC, single, ref("M4_Graph_BMA"), ref("M2_Lasso"))
-plot(NA, xlim = range(steps), ylim = yl, log = "x", bty = "n", xaxt = "n",
-     xlab = "Number of random-subset models averaged (log scale)", ylab = "Test AUC")
-axis(1, at = steps, labels = format(steps, big.mark = ","))
-abline(h = pretty(yl), col = grid)
-set.seed(1)
-for (s in steps) { v <- res$AUC[res$models == s]
-  points(s * exp(runif(length(v), -0.08, 0.08)), v, pch = 16, col = adjustcolor(blue, 0.45), cex = 0.8) }
-lines(steps, tapply(res$AUC, res$models, median)[as.character(steps)], col = blue, lwd = 2)
-refs <- c(M4 = ref("M4_Graph_BMA"), M3 = ref("M3_Graph_MPM"), Lasso = ref("M2_Lasso"))
-abline(h = refs, col = c(orange, ink2, ink), lty = c(1, 2, 3), lwd = c(2, 1, 1))
-mtext(sprintf("%s %.3f", names(refs), refs), side = 4, at = refs + c(0.0004, -0.0004, 0.0012),
-      line = 0.4, col = c(orange, ink2, ink), cex = 0.8)
-title(sprintf("D6: %d random ensembles (blue; line = median) vs graph models and lasso", B),
-      adj = 0, col.main = ink, cex.main = 0.95)
-dev.off()
+invisible(draw_fig10(res))
