@@ -220,3 +220,54 @@ study uses **10,000 iterations with 5,000 burn-in**. That is twice the minimum
 suggested, chosen to reduce the risk that a short chain causes or hides a collapse.
 Estimated total: about 40 minutes on 14 parallel workers. Only the run time of the
 timing replication was looked at.
+
+## D5 (2026-12-04): diagnostics and sensitivity on the real data (specification)
+
+**D5a. Diagnostics of the saved main-fit chains** (`R/10_diagnostics.R`; no new
+fitting). The computations use BDgraph's saved post-burn-in samples, 2,000 per chain,
+with their BDMCMC weights.
+
+For the 54 Y edges specifically:
+
+- the running weighted PIP along each chain;
+- the chain-to-chain correlation, the mean and maximum absolute difference, and the
+  number of edges that fall on different sides of 0.5 in the two chains;
+- the effective sample size of each edge indicator (`coda::effectiveSize`, unweighted;
+  the coefficient of variation of the BDMCMC weights is reported to show whether
+  that matters);
+- the trace of Y's degree.
+
+The trace of the overall graph size is already in `fig3_trace.png`.
+
+Outputs:
+
+- `results/tables/diag_y_edges.csv`
+- `results/tables/diag_summary.csv`
+- `results/figures/fig9_y_edge_diagnostics.png`
+
+**D5b. Sensitivity runs** (`R/11_sensitivity.R`, summary in
+`R/12_sensitivity_summary.R`). Each run is one chain, seed 33, with the main-fit
+settings except for the one change listed:
+
+| Run | Change | What it would show |
+|---|---|---|
+| `start_full` | `g.start = "full"` | Whether the dense solution depends on the starting graph |
+| `prior_005` | `g.prior = 0.05` | Whether the Y-edge PIPs follow the prior odds with a fixed Bayes factor (about 4), and whether the continuous density responds to a sparser prior |
+| `prior_05` | `g.prior = 0.5` | As above, with a denser prior |
+| `long` | 60,000 iterations, 30,000 burn-in | Whether the main fit was too short |
+| `ssgraph` | `ssgraph::ssgraph(method = "gcgm")`: spike-and-slab prior on the precision matrix, default `var1`/`var2`/`lambda`, `g.prior = 0.2`, `g.start = "empty"`, 20,000/10,000 | An independent sampler and prior. If it recovers a sparse continuous graph and informative Y edges, the pattern is specific to the BDMCMC/G-Wishart fit; if not, it is shared by both. |
+
+For the two prior runs, the summary also reports the mean Y-edge PIP that would be
+expected if each Y edge kept its main-fit Bayes factor under the new prior. Every
+run reports:
+
+- the minimum, mean and maximum Y-edge PIP;
+- the density among continuous nodes (Y and the flag excluded; PIP > 0.5);
+- the run time.
+
+**Running ssgraph.** `ssgraph` is first timed on 500 iterations (`ssgraph_time`).
+If the projected run time for 20,000 iterations is above 3 hours, it is not run
+without the author's approval. In that case it is listed as not run.
+
+No decision threshold is set. The results are reported descriptively, at the level the
+evidence supports.
