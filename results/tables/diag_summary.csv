@@ -1,0 +1,2 @@
+"y_edges","saved_samples_per_chain","y_pip_correlation_between_chains","y_pip_mean_abs_diff","y_pip_max_abs_diff","y_edges_on_different_sides_of_0.5","y_ess_median","y_ess_min","y_degree_chain1_median","y_degree_chain2_median","y_degree_range","weight_cv_chain1"
+54,2000,0.0036450820490389,0.0532712154365742,0.22251546649788,24,95.9023430768283,64.9906474591157,27,27,"14-39",0.0123149868415302
