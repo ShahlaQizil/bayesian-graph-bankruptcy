@@ -1,7 +1,7 @@
 "run","settings","minutes","y_pip_min","y_pip_mean","y_pip_max","y_pip_mean_if_main_bayes_factors_held","cont_density"
-"main (2 chains pooled)","gcgm bdmcmc, g.start empty, g.prior 0.2, 20k/10k",12.8,0.438345470625622,0.502259647780778,0.578674435882061,0.502259647780778,1
+"main (2 chains pooled)","gcgm bdmcmc, g.start empty, g.prior 0.2, 20k/10k",4.7,0.438345470625622,0.502259647780778,0.578674435882061,0.502259647780778,1
 "start_full","g.start = ""full""",3.2,0,0.288405685727778,1,0.502259647780778,0.433236574746009
 "prior_005","g.prior = 0.05",2.8,0.3979876899,0.502056170231482,0.615788899,0.176180830934976,1
 "prior_05","g.prior = 0.5",2.8,0.4302180906,0.517505970003704,0.6194456675,0.800491460300972,1
 "long","60k iterations / 30k burn-in",7.9,0.4583269358,0.507622247307407,0.594392046,0.502259647780778,1
-"ssgraph","ssgraph::ssgraph(method = ""gcgm""), spike-and-slab, default var1/var2/lambda, 20k/10k",17.5,0.0039,0.0209592592592593,0.5348,NA,0.408563134978229
+"ssgraph","ssgraph::ssgraph(method = ""gcgm""), spike-and-slab, default var1/var2/lambda, 20k/10k",18.9,0.0039,0.0209592592592593,0.5348,NA,0.408563134978229

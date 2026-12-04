@@ -333,3 +333,31 @@ Descriptively:
 The complete continuous graph is therefore not stable across starting graph and
 sampler. Each sensitivity run is a single chain, so these runs do not show which
 answer, if any, is the correct posterior.
+
+## Reproducibility check (2026-12-05)
+
+All scripts R/00–R/12 were re-run in order from a clean state:
+- `fits/` and `data/prepared.rds` were removed first;
+- `data/data.csv` was kept and its checksum checked, so there was no download;
+- each script ran in a fresh R session.
+
+Every table and figure came out identical to the committed version, apart from run
+times, with one exception: `R/07_probes.R` (D2).
+
+Its three BDgraph calls did not set `cores = 1`. BDgraph therefore used several
+threads, and the result was not bit-reproducible. On the re-run:
+- density without binary nodes was 0.403–0.409, against 0.388–0.417 originally;
+- the noise column's mean PIP was 0.005–0.008, against 0.004–0.006.
+
+`cores = 1` has now been added. Two consecutive runs then gave identical output:
+- density 0.393–0.401;
+- noise mean PIP 0.005–0.008.
+
+That output is now committed. The D2 values above are the original run and are kept
+as reported. The conclusion does not change: without binary nodes the continuous
+density is about 0.4, and the noise column's PIP stays below 0.01.
+
+The other fitting scripts already set `cores = 1`:
+- R/02 and R/05;
+- R/09 (inside each worker);
+- R/11.

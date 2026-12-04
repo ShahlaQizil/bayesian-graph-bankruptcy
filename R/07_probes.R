@@ -8,10 +8,10 @@ set.seed(501); X$noise_cont <- rnorm(nrow(X))
 ns <- function(x) qnorm(rank(x) / (length(x) + 1))
 Z <- as.data.frame(lapply(X, ns))
 runs <- list(
-  "gcgm, bdmcmc, continuous only" = function() bdgraph(X, method = "gcgm", algorithm = "bdmcmc", iter = 5000,
+  "gcgm, bdmcmc, continuous only" = function() bdgraph(X, method = "gcgm", algorithm = "bdmcmc", iter = 5000, cores = 1,
                                                        not.cont = rep(0L, ncol(X)), verbose = FALSE),
-  "ggm on normal scores, bdmcmc"  = function() bdgraph(Z, method = "ggm", algorithm = "bdmcmc", iter = 5000, verbose = FALSE),
-  "ggm on normal scores, bd-dmh"  = function() bdgraph(Z, method = "ggm", algorithm = "bd-dmh", iter = 5000, verbose = FALSE))
+  "ggm on normal scores, bdmcmc"  = function() bdgraph(Z, method = "ggm", algorithm = "bdmcmc", iter = 5000, cores = 1, verbose = FALSE),
+  "ggm on normal scores, bd-dmh"  = function() bdgraph(Z, method = "ggm", algorithm = "bd-dmh", iter = 5000, cores = 1, verbose = FALSE))
 dens <- function(P, drop = character(0)) {
   keep <- !rownames(P) %in% c(drop, "noise_cont"); Q <- P[keep, keep]; mean(Q[upper.tri(Q)] > 0.5)
 }
