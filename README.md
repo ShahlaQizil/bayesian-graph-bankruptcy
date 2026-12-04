@@ -36,6 +36,10 @@ ratios and one binary indicator.
      - an independent spike-and-slab sampler (`ssgraph`).
 
      These two runs disagree on the outcome's neighbourhood (15 edges versus 1).
+   - A run started from the full graph found a neighbourhood consistent with
+     independent logistic-regression evidence; the empty-start main fit did not
+     (D7). This supports a mixing problem. It does not establish the true
+     neighbourhood.
 3. **The pattern needs both a rare binary node and these real data.**
    - In controls on the real predictors, a simulated outcome is recovered at 30%
      prevalence but not at 3%. That holds even though a plain logistic regression
@@ -298,6 +302,35 @@ Each sensitivity run is a single chain. These runs show that the main fit's answ
 depends on the starting graph and the sampler. They do not show which answer, if any,
 is the correct posterior.
 
+#### Agreement with logistic-regression evidence (D7)
+
+This check was suggested by a pattern noticed in the full-start run's results, so for
+that run it is not a test.
+
+`R/16_pip_vs_glm.R` compares each run's 54 Y-edge PIPs with the |z| values from a
+plain logistic regression of the real outcome on all 54 predictors. The metric was
+fixed before it was computed for the other runs: the Spearman correlation. A run
+counts as consistent if ρ ≥ 0.27.
+
+| Run | Spearman ρ | Top-8 \|z\| predictors with PIP > 0.5 (chance) |
+|---|---|---|
+| Main fit, pooled (chains 1, 2: −0.01, −0.08) | −0.09 | 3 of 8 (3.7) |
+| `g.prior = 0.05` / `0.5` | 0.18 / −0.15 | 6 / 5 (4.7) |
+| 3× longer chain | −0.01 | 5 (4.6) |
+| `g.start = "full"` | **0.42** | **8 of 8** (2.2) |
+| `ssgraph` | **0.41** | 1 (0.1); only one edge above 0.5 |
+
+Source: [`results/tables/pip_vs_glm.csv`](results/tables/pip_vs_glm.csv).
+
+A run started from the full graph found a neighbourhood consistent with independent
+logistic-regression evidence; the empty-start main fit did not. The spike-and-slab
+run's PIPs are small, but they rank the predictors in a similar order.
+
+This supports the reading that the empty-start BDMCMC fits mix poorly. It is not
+evidence that the full-start neighbourhood is the true one:
+- |z| from one regression is itself affected by collinearity;
+- the full-start run is a single chain.
+
 #### What the post-hoc analyses suggest together
 
 - On the real data, with a rare binary outcome, the main-fit sampler settles in a
@@ -374,6 +407,10 @@ Rscript R/09_simulation.R run       # 210 fits in parallel (~40 min on 14 worker
 Rscript R/10_diagnostics.R
 Rscript R/11_sensitivity.R start_full   # also prior_005, prior_05, long, ssgraph (3-18 min each)
 Rscript R/12_sensitivity_summary.R
+Rscript R/13_check_inputs.R         # D3b
+Rscript R/14_check_c2_glm.R         # D3c
+Rscript R/15_random_ensemble.R run  # D6 (~20 min on 14 workers)
+Rscript R/16_pip_vs_glm.R           # D7
 ```
 
 ## Licence
