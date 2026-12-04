@@ -111,17 +111,27 @@ It writes `results/tables/random_subset_baseline.csv` with:
 Whatever this run gives is reported, whether or not it matches the exploratory
 numbers.
 
-**D3b. Input checks for C1 (no new analysis files; exploratory script, results
-seen).** These rule out input mis-specification and column misalignment as
-explanations for the C1 results:
+**D3b. Input checks for C1 (results seen before this entry was written).** These rule
+out input mis-specification and column misalignment as explanations for the C1
+results. They were first run with an exploratory script. Its cleaned version is
+`R/13_check_inputs.R`, which writes `results/tables/check_inputs_C1.csv` (added
+2026-12-05; same numbers):
 
 - `not.cont` is a 0/1 vector of length 57 that flags exactly Y, x85 and noise_bin.
 - Numbers of ones: Y 154, x85 7, noise_bin 169.
 - The row and column names of the PIP matrix match the order of the data columns.
 - The saved Y is identical to the real training Y.
 - `noise_cont` has a maximum |r| of 0.034 with the 54 predictors.
+- `noise_cont`'s PIPs to Y, x85 and noise_bin are 0.47, 0.53 and 0.57 (recorded in the
+  table; not reported earlier).
 
-**D3c. Information check for C2 (exploratory script, results seen).** The question
+**D3c. Information check for C2 (results seen before this entry was written).**
+These checks were first run with an exploratory script. Its cleaned version is
+`R/14_check_c2_glm.R`, which writes `results/tables/check_c2_glm.csv` (added
+2026-12-05; same numbers). That table also lists the largest |z| values for the real
+outcome. The C2 outcome is rebuilt with the seed and order of draws of
+`R/05_controls.R`. The script asserts that it equals the saved C2 outcome (147
+events). The question
 is whether the 3% simulated outcome in C2 carries enough information to find its
 neighbours. A plain logistic `glm` of the C2 outcome on all 54 normal-scored
 predictors (same simulation, same seed as `R/05_controls.R`) gives these |z|
