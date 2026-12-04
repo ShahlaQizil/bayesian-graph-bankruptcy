@@ -98,8 +98,8 @@ if (mode == "time") {
 # ---- full run ----------------------------------------------------------------
 jobs <- expand.grid(rep = 1:REPS, id = conditions$id)
 cl <- makeCluster(max(1, detectCores() - 2))
-clusterEvalQ(cl, suppressMessages(library(BDgraph)))
-clusterExport(cl, c("conditions", "simulate", "auprc", "one_rep", "nodes", "p", "S", "A", "cont",
+invisible(clusterEvalQ(cl, suppressMessages(library(BDgraph))))
+clusterExport(cl, c("conditions", "jobs", "simulate", "auprc", "one_rep", "nodes", "p", "S", "A", "cont",
                     "y_nb", "SIM_ITER", "SIM_BURNIN"))
 res <- do.call(rbind, parLapply(cl, seq_len(nrow(jobs)), function(k)
   one_rep(conditions[conditions$id == jobs$id[k], ], jobs$rep[k])))
