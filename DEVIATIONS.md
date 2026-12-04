@@ -213,3 +213,10 @@ events.
 - `simulation_truth.csv`
 - `simulation_verdict.txt`
 - `results/figures/fig8_simulation.png`
+
+**D4 iteration choice (recorded after the timing run, before the full run).** One
+replication of the heaviest condition took 1.49 minutes at 5,000 iterations. The full
+study uses **10,000 iterations with 5,000 burn-in**. That is twice the minimum
+suggested, chosen to reduce the risk that a short chain causes or hides a collapse.
+Estimated total: about 40 minutes on 14 parallel workers. Only the run time of the
+timing replication was looked at.

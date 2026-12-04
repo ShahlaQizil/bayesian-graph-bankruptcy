@@ -9,8 +9,8 @@ suppressMessages({ library(BDgraph); library(parallel) })
 mode <- commandArgs(trailingOnly = TRUE)[1]
 stopifnot(mode %in% c("time", "run"))
 
-SIM_ITER   <- 5000    # fixed in DEVIATIONS.md D4 after the timing run
-SIM_BURNIN <- 2500
+SIM_ITER   <- 10000   # fixed in DEVIATIONS.md D4 after the timing run
+SIM_BURNIN <- 5000
 REPS       <- 30
 GRAPH_SEED <- 4040
 
