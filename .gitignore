@@ -1,0 +1,5 @@
+# data is downloaded by R/00_get_data.R (CC BY 4.0, not redistributed here)
+data/
+*.rds
+.Rhistory
+.RData
