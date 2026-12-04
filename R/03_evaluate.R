@@ -120,7 +120,8 @@ P <- vapply(seq_len(nrow(mb)), function(i) {
 }, numeric(nrow(Zte)))
 P <- matrix(P, nrow = nrow(Zte))
 pred$M4_Graph_BMA <- drop(P %*% mb$w)
-tab(transform(mb, size = lengths(strsplit(mb$mb, " "))), "y_markov_blankets.csv")
+mb$size <- lengths(strsplit(mb$mb, " "))
+tab(mb, "y_markov_blankets.csv")
 
 model_vars <- data.frame(
   model = names(pred),
