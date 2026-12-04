@@ -403,6 +403,8 @@ the graph's choice of predictors. D6 separates the two.
 **Outputs.**
 
 - `results/tables/random_ensemble_baseline.csv`: one row per ensemble and step.
+- `results/figures/fig10_random_ensemble.png`: test AUC against the number of models
+  averaged, with M4, M3 and the lasso as reference lines (added before running).
 - `results/tables/random_ensemble_summary.csv`, which reports:
   - the median and 5–95% range of the full-size ensemble AUCs;
   - the percentiles of M4, M3 and the lasso within that distribution;
