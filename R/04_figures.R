@@ -1,0 +1,118 @@
+# Figures for the README (static PNG). Palette: validated default categorical
+# slots (blue #257de0, orange #f47230); text in neutral inks.
+source("R/config.R")
+blue <- "#257de0"; orange <- "#f47230"; ink <- "#191919"; ink2 <- "#666666"; grid <- "#e6e6e6"
+d      <- readRDS("data/prepared.rds")
+pip    <- readRDS("fits/pip_pooled.rds")
+trace  <- readRDS("fits/trace.rds")
+pr     <- readRDS("fits/predictions.rds")
+y_pip  <- read.csv("results/tables/y_edge_pip.csv")
+out <- function(f, w, h, expr) {
+  png(file.path("results/figures", f), width = w, height = h, res = 150)
+  op <- par(family = "sans", col.axis = ink2, col.lab = ink, fg = ink2, las = 1)
+  on.exit({ par(op); dev.off() })
+  expr
+}
+short_name <- function(s, n = 46) ifelse(nchar(s) > n, paste0(substr(s, 1, n - 1), "…"), s)
+
+# 1. Posterior inclusion probability of each predictor's edge to bankruptcy
+out("fig1_y_edge_pip.png", 1500, 1050, {
+  top <- head(y_pip, 20)[20:1, ]
+  par(mar = c(4.2, 21, 2.6, 1))
+  plot(NA, xlim = c(0, 1), ylim = c(0.5, 20.5), yaxt = "n", xlab = "Posterior inclusion probability of the edge to Bankrupt",
+       ylab = "", bty = "n", xaxs = "i")
+  abline(v = seq(0, 1, 0.25), col = grid); abline(v = 0.5, col = ink2, lty = 2)
+  axis(2, at = 1:20, labels = short_name(top$name), tick = FALSE, cex.axis = 0.8, col.axis = ink)
+  segments(pmin(top$pip_chain1, top$pip_chain2), 1:20, pmax(top$pip_chain1, top$pip_chain2), 1:20, col = grid, lwd = 2)
+  points(top$pip_chain1, 1:20, pch = 21, bg = blue, col = "white", cex = 1.4)
+  points(top$pip_chain2, 1:20, pch = 21, bg = orange, col = "white", cex = 1.4)
+  legend("bottomright", c("chain 1", "chain 2"), pch = 21, pt.bg = c(blue, orange), col = "white",
+         pt.cex = 1.4, bty = "n", text.col = ink, cex = 0.85)
+  title("Which ratios are directly linked to bankruptcy? (top 20 of 54)", adj = 0, col.main = ink, cex.main = 1)
+})
+
+# 2. Chain agreement over all edges
+out("fig2_chain_agreement.png", 900, 900, {
+  ut <- upper.tri(pip)
+  c1 <- readRDS("fits/chain1.rds"); c2 <- readRDS("fits/chain2.rds")
+  p1 <- BDgraph::plinks(c1$fit, round = 10); p2 <- BDgraph::plinks(c2$fit, round = 10)
+  par(mar = c(4.5, 4.5, 2.6, 1))
+  plot(p1[ut], p2[ut], pch = 16, col = adjustcolor(blue, 0.5), cex = 0.7, xlim = c(0, 1), ylim = c(0, 1),
+       xlab = "Edge PIP, chain 1", ylab = "Edge PIP, chain 2", bty = "n")
+  abline(0, 1, col = ink2, lty = 2)
+  title(sprintf("Two independent chains, %d edges (r = %.3f)", sum(ut), cor(p1[ut], p2[ut])),
+        adj = 0, col.main = ink, cex.main = 1)
+})
+
+# 3. Trace of graph size
+out("fig3_trace.png", 1400, 650, {
+  par(mar = c(4.5, 4.5, 2.6, 1))
+  rng <- range(trace$size)
+  plot(NA, xlim = range(trace$step), ylim = rng, xlab = "Saved iteration after burn-in",
+       ylab = "Number of edges", bty = "n")
+  for (k in 1:2) with(trace[trace$chain == k, ], lines(step, size, col = c(blue, orange)[k], lwd = 1))
+  legend("topright", c("chain 1", "chain 2"), col = c(blue, orange), lwd = 2, bty = "n", text.col = ink, cex = 0.85)
+  title("Graph size along the two chains", adj = 0, col.main = ink, cex.main = 1)
+})
+
+# 4. Calibration on the test set: small multiples, 5 risk-quantile bins
+out("fig4_calibration.png", 1400, 1250, {
+  par(mfrow = c(2, 2), mar = c(4.3, 4.5, 2.4, 1), oma = c(0, 0, 2, 0))
+  lims <- c(0.001, 0.6)
+  for (m in names(pr$pred)) {
+    p <- pr$pred[[m]]; y <- pr$yte
+    bin <- cut(p, unique(quantile(p, seq(0, 1, 0.2))), include.lowest = TRUE)
+    obs <- tapply(y, bin, mean); n <- tapply(y, bin, length); k <- tapply(y, bin, sum); pm <- tapply(p, bin, mean)
+    wil <- t(mapply(function(k, n) suppressWarnings(prop.test(k, n, correct = FALSE)$conf.int), k, n))
+    plot(NA, log = "xy", xlim = lims, ylim = lims, xlab = "Mean predicted risk", ylab = "Observed share bankrupt", bty = "n")
+    abline(0, 1, col = ink2, lty = 2)
+    segments(pm, pmax(wil[, 1], lims[1]), pm, wil[, 2], col = blue, lwd = 2)
+    points(pm, pmax(obs, lims[1]), pch = 21, bg = blue, col = "white", cex = 1.5)
+    rug(p, col = adjustcolor(ink2, 0.15))
+    title(gsub("_", " ", m), adj = 0, col.main = ink, cex.main = 1)
+  }
+  mtext("Calibration on the test set (2,046 firms, 66 bankruptcies), 5 bins, 95% Wilson intervals; 0 events drawn at the axis floor",
+        outer = TRUE, adj = 0, col = ink, cex = 0.8, line = 0.5)
+})
+
+# 5. Structural uncertainty per test firm
+out("fig5_structural_uncertainty.png", 1500, 750, {
+  su <- pr$su[order(pr$su$p_bma), ]; x <- seq_len(nrow(su))
+  par(mar = c(4.5, 4.5, 2.6, 1))
+  plot(NA, xlim = range(x), ylim = range(c(su$q05, su$q95, 1e-4)), log = "y", bty = "n",
+       xlab = "Test firms, sorted by model-averaged risk", ylab = "Predicted risk (log scale)")
+  col <- ifelse(su$y == 1, orange, adjustcolor(blue, 0.35))
+  segments(x, su$q05, x, su$q95, col = col, lwd = ifelse(su$y == 1, 1.6, 0.8))
+  points(x[su$y == 1], su$p_bma[su$y == 1], pch = 21, bg = orange, col = "white", cex = 0.9)
+  abline(h = pr$base_rate, col = ink2, lty = 2)
+  text(1, pr$base_rate, "training base rate", pos = 3, col = ink2, cex = 0.75, adj = 0)
+  legend("topleft", c("non-bankrupt firm: 5-95% range across graphs", "bankrupt firm (dot = averaged risk)"),
+         col = c(adjustcolor(blue, 0.6), orange), lwd = 2, bty = "n", text.col = ink, cex = 0.8)
+  title("How much does a firm's predicted risk change across plausible graphs?", adj = 0, col.main = ink, cex.main = 1)
+})
+
+# 6. Neighbourhood of Bankrupt in the median-probability graph
+out("fig6_y_neighbourhood.png", 1300, 1150, {
+  nb <- y_pip$short[y_pip$pip_pooled > 0.5]
+  v <- c("Y", nb); k <- length(nb)
+  ang <- pi / 2 - 2 * pi * (seq_len(k) - 1) / k
+  xy <- rbind(c(0, 0), cbind(cos(ang), sin(ang)))
+  rownames(xy) <- v
+  par(mar = c(1, 1, 2.6, 1))
+  plot(NA, xlim = c(-1.9, 1.9), ylim = c(-1.35, 1.35), asp = 1, axes = FALSE, xlab = "", ylab = "")
+  for (i in 1:(length(v) - 1)) for (j in (i + 1):length(v)) {
+    pp <- pip[v[i], v[j]] + pip[v[j], v[i]]
+    if (pp > 0.5) segments(xy[i, 1], xy[i, 2], xy[j, 1], xy[j, 2],
+                           col = if (i == 1) orange else adjustcolor(ink2, 0.45),
+                           lwd = if (i == 1) 1 + 4 * pp else 1)
+  }
+  points(xy[-1, 1], xy[-1, 2], pch = 21, bg = blue, col = "white", cex = 2.2)
+  points(0, 0, pch = 21, bg = orange, col = "white", cex = 3.4)
+  text(0, -0.13, "Bankrupt", col = ink, cex = 0.85, font = 2)
+  nm <- d$lookup$name[match(nb, d$lookup$short)]
+  text(xy[-1, 1] * 1.08, xy[-1, 2] * 1.08, short_name(nm, 34), cex = 0.72, col = ink,
+       adj = ifelse(xy[-1, 1] >= 0, 0, 1))
+  title("Neighbours of Bankrupt (edge PIP > 0.5); orange width = PIP, grey = links among neighbours",
+        adj = 0, col.main = ink, cex.main = 0.95)
+})
+cat("figures written\n")

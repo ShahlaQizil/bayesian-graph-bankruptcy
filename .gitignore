@@ -3,3 +3,5 @@ data/
 *.rds
 .Rhistory
 .RData
+fits/
+fits_chain*.log
