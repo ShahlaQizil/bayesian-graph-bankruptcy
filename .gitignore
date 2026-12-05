@@ -5,3 +5,4 @@ data/
 .RData
 fits/
 fits_chain*.log
+__pycache__/

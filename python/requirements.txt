@@ -1,0 +1,5 @@
+# D8 (python/d8_graph_mlp.py). Tested with Python 3.13.3 on Windows, CPU only.
+# The CPU build of torch is installed from https://download.pytorch.org/whl/cpu
+torch==2.11.0
+numpy==2.4.1
+matplotlib==3.10.8

@@ -528,3 +528,125 @@ Equal-weight averages of random predictor subsets match M4's test AUC to within 
 M4's advantage over single random subsets (D3) is therefore accounted for by model
 averaging. These data give no sign of a contribution from the graph's choice of
 predictors.
+
+## D8 (2026-12-05): does a Bayesian graph over the predictors help a small neural network? (specification, written before running; exploratory)
+
+**What prompted it.** An extension requested by the author after D6 and D7.
+
+D5–D7 show that the outcome node makes the joint graph unreliable. D2 showed that a
+graph over the continuous predictors alone is stable across samplers. D8 asks whether
+such a graph is useful as prior structure for a small neural network that predicts
+bankruptcy.
+
+The script numbers differ from the request: `R/16` was already taken by D7, so the
+graph script is `R/17_x_graph.R`.
+
+**Step 1: graph over the predictors only** (`R/17_x_graph.R`).
+
+- **Fit:** `bdgraph(method = "gcgm")` on the 53 continuous training predictors, with
+  no outcome and no flag x85.
+  - Settings: `g.prior = 0.2`, `df.prior = 3`, 20,000 iterations with 10,000 burn-in,
+    `cores = 1`.
+  - Two chains: `g.start = "empty"` (seed 171) and `g.start = "full"` (seed 172).
+- **Usability rule (fixed now).** The graph is usable only if both hold:
+  - the between-chain Pearson correlation of the 1,378 edge PIPs is ≥ 0.95;
+  - the maximum absolute PIP difference is < 0.2.
+
+  If the graph is not usable, the work **stops after step 1**. The decision is
+  reported, and steps 3 onwards are not run. The Python script refuses to run unless
+  `d8_x_graph_check.csv` says the graph is usable.
+- **Outputs:**
+  - `results/tables/d8_x_graph_check.csv`;
+  - if usable, the pooled PIP matrix (mean of the two chains, `d8_x_graph_pip.csv`);
+  - if usable, the sign matrix `d8_x_graph_sign.csv`, with s_ij = sign of the
+    posterior-mean partial correlation −K_ij / √(K_ii K_jj). K is the mean of the two
+    chains' `K_hat`. An exact zero is set to +1.
+- **Data export** (git-ignored, never committed):
+  - `data/d8_train.csv` and `data/d8_test.csv`: the normal scores of all 54 predictors
+    with the transform of `R/03_evaluate.R` (training ECDF; x85 kept as 0/1);
+  - `data/d8_reference_test_pred.csv`: the lasso's saved test predictions and a plain
+    `glm` on all 54 predictors.
+
+**Step 2: environment.** The installed Python 3.13.3 with torch 2.11.0+cpu, numpy 2.4.1
+and matplotlib 3.10.8. Nothing new is installed. The versions are pinned in
+`python/requirements.txt`.
+
+**Step 3: models** (`python/d8_graph_mlp.py`). All models use the 54 predictors as
+inputs.
+
+- **P0:** logistic regression in torch (LBFGS to convergence, unpenalised). This is a
+  sanity check: its test predictions must agree with the `glm` on the same predictors
+  to a maximum absolute difference below 1e-3.
+- **P1:** an MLP with one hidden layer of 32 ReLU units.
+- **P2:** P1 plus λ · Σ_{i<j} PIP_ij · ‖W[:, i] − s_ij · W[:, j]‖² on the first-layer
+  input weights of the 53 continuous predictors. x85 has no graph term.
+- **P3 (control):** P2 with the PIP and sign matrices relabelled by a random
+  permutation of the 53 predictor labels. There are 20 permutations (seeds 2127–2146),
+  each tuned exactly like P2.
+
+Training details:
+
+- Loss: mean binary cross-entropy, plus weight decay × (sum of squared weights of both
+  layers; biases excluded), plus the graph term.
+- Optimiser: full-batch Adam with learning rate 0.01, at most 1,000 epochs.
+- Early stopping on validation log loss with patience 50, keeping the best weights.
+  - The validation set is a stratified 20% of each fit's own training data. Within CV
+    this is an inner fold of the training folds.
+  - For the final fits the split is fixed (seed 2026), so the 10 seeds differ only in
+    weight initialisation.
+- No class reweighting, so that calibration is preserved.
+- Determinism: double precision, `torch.manual_seed`,
+  `torch.use_deterministic_algorithms(True)`, one thread.
+
+**Tuning** (training data only).
+
+- 5-fold stratified CV (seed 2026).
+- Grid: weight decay {1e-4, 1e-3} × λ {0, 0.01, 0.1, 1}. λ applies only to P2 and P3,
+  so P1 has 2 configurations.
+- Selection by mean CV log loss; on ties, the first in grid order.
+- λ = 0 is in the grid, so P2 or a P3 can select "no graph".
+
+**Final fit and test metrics.**
+
+- Each selected configuration is refitted with seeds 1–10 on the full training set.
+- Test metrics are those of M1–M4: AUC, Brier score, log loss, and calibration
+  intercept and slope.
+- They are reported for:
+  - the seed-averaged prediction (mean of the 10 predicted probabilities);
+  - the mean, minimum and maximum over the 10 seeds.
+- **Primary metric:** log loss of the seed-averaged prediction.
+- Paired stratified bootstrap (2,000 resamples, seed 2026) of the log-loss and AUC
+  differences P2 − P1 and P2 − lasso, on the seed-averaged predictions.
+
+**Decision rule (fixed now).**
+
+- **"The graph helps the network"** only if both hold:
+  - P2's test log loss is lower than that of at least 95% of the 20 P3 permutations,
+    that is, at least 19;
+  - the paired bootstrap 95% interval for the log-loss difference P2 − P1 lies
+    entirely below 0.
+- **Otherwise:** "no detectable benefit from the graph on this split".
+
+**Determinism check.** The full script is run twice, and all `d8_*.csv` files and the
+figure must be byte-identical.
+
+**Time budget.** `python python/d8_graph_mlp.py time` times one fit first. If the
+projected total is above 3 hours, the author is asked before the full run.
+
+**Outputs.**
+
+- `results/tables/`:
+  - `d8_p0_check.csv`
+  - `d8_cv.csv`
+  - `d8_selected.csv`
+  - `d8_test_seeds.csv`
+  - `d8_test_summary.csv`
+  - `d8_permutations.csv`
+  - `d8_bootstrap.csv`
+  - `d8_decision.csv`
+- `results/figures/fig11_d8_graph_mlp.png`: P2 against the P3 distribution, with P1
+  and the lasso marked.
+
+**Caveat recorded in advance.** The test set, and the lasso's results on it, are
+already known. This is one split with 66 events. The comparison is exploratory and
+is reported at that level.
