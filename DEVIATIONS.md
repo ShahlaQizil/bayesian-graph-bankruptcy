@@ -650,3 +650,27 @@ projected total is above 3 hours, the author is asked before the full run.
 **Caveat recorded in advance.** The test set, and the lasso's results on it, are
 already known. This is one split with 66 events. The comparison is exploratory and
 is reported at that level.
+
+**D8 result (added after step 1): the graph is not usable, and D8 stops here.** The
+two chains over the 53 continuous predictors took 3.2 minutes each.
+
+- **Usability rule: not met.**
+  - Between-chain Pearson correlation of the 1,378 edge PIPs: 0.78 (required ≥ 0.95).
+  - Maximum absolute PIP difference: 0.999 (required < 0.2).
+- **As fixed in advance, nothing further was run.**
+  - No PIP or sign tables were written, and no data were exported.
+  - Steps 3 onwards, P0–P3, were not run.
+  - The Python script was not executed.
+
+Descriptive breakdown of the two chains:
+- 902 of the 1,378 pairs agree closely: 438 have PIP above 0.95 in both chains and
+  464 below 0.05 in both.
+- 188 pairs fall on different sides of 0.5, and 169 differ by more than 0.5.
+- The densities are similar: 582 and 616 edges with PIP > 0.5 (0.42 and 0.45).
+
+So, even without the outcome and the binary flag:
+- the overall density of the predictor graph is stable across starting graphs;
+- many individual edges are not.
+
+The edge-level mixing problem is therefore not limited to the rare binary node. The
+binary node is what drives the density to 1.000 (D1, D2, D5b).
