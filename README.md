@@ -357,6 +357,34 @@ evidence that the full-start neighbourhood is the true one:
 - |z| from one regression is itself affected by collinearity;
 - the full-start run is a single chain.
 
+#### Graph-guided neural network (D8, exploratory)
+
+The plan:
+- learn a graph over the 53 continuous predictors alone, with no outcome and no
+  flag;
+- use it as a signed penalty on the first-layer weights of a small PyTorch network;
+- compare that network with the same network without the penalty, and with
+  permuted-graph controls.
+
+A usability rule was fixed in advance. Two chains, one started from the empty graph
+and one from the full graph, must agree:
+- edge-PIP correlation ≥ 0.95;
+- maximum PIP difference < 0.2.
+
+**Result: the predictor graph was not usable, so the network comparison was not
+run.**
+
+- **The rule was not met.**
+  - Correlation of the edge PIPs between the two chains: 0.78.
+  - Maximum difference: 0.999.
+  - 188 of the 1,378 pairs fall on different sides of 0.5.
+- **The overall density is stable:** 0.42 and 0.45.
+- **Most pairs agree closely:** 902 pairs are above 0.95 or below 0.05 in both chains.
+
+So no claim is made about whether a Bayesian graph helps the network. What this does
+show is that edge-level mixing is a problem even without the binary outcome. The
+outcome node is what drives the density to 1.000.
+
 #### What the post-hoc analyses suggest together
 
 - On the real data, with a rare binary outcome, the main-fit sampler settles in a
@@ -366,9 +394,15 @@ evidence that the full-start neighbourhood is the true one:
 - The same sampler on data that follow the model does not do this. A different start
   or a different sampler on the real data does not do it either.
 
-This is most consistent with a mixing problem specific to this combination of data and
-a rare binary node. It is not a property of the model under rare outcomes in general.
-The mechanism is **not** established. Misuse on my side is still possible, although
+- Without the outcome, the predictor graph keeps a stable density, but many single
+  edges still depend on the starting graph (D8).
+
+This is most consistent with a mixing problem on these real data. Two effects appear:
+- with a rare binary node, the density collapses to 1.000;
+- even without that node, individual edges depend on where the chain starts.
+
+It is not a property of the model under rare outcomes in general. The mechanism is
+**not** established. Misuse on my side is still possible, although
 the input checks rule out the obvious forms.
 
 ### Structural uncertainty
@@ -393,9 +427,12 @@ posterior sample over the outcome's neighbourhood that:
 - **Mixing.**
   - Do several chains from the full graph, or several `ssgraph` chains, agree with
     each other?
+  - How much longer must chains on the 53 predictors alone run before the empty-
+    and full-start PIPs agree (D8)?
   - Do other BDgraph samplers for `gcgm` behave differently?
 - **Remedies to try:**
-  - learn the graph on the predictors only and model the outcome conditionally;
+  - learn the graph on the predictors only and model the outcome conditionally.
+    This needs a predictor graph whose chains agree first, which D8 did not reach;
   - case–control subsampling with weights;
   - a separate prior on the outcome's edges.
 - **Tabular foundation models.** Can a graph that is reliable on the continuous part
@@ -437,6 +474,9 @@ Rscript R/13_check_inputs.R         # D3b
 Rscript R/14_check_c2_glm.R         # D3c
 Rscript R/15_random_ensemble.R run  # D6 (~20 min on 14 workers)
 Rscript R/16_pip_vs_glm.R           # D7
+Rscript R/17_x_graph.R chain empty  # D8 step 1 (~3 min); also: chain full
+Rscript R/17_x_graph.R summary      # D8 usability check (not met: steps below were not run)
+# python python/d8_graph_mlp.py run # D8 steps 3+; refuses to run unless the graph is usable
 ```
 
 ## Licence
